@@ -21,6 +21,7 @@ class Gateway(unittest.TestCase):
     def test_auth(self):
         with self.assertRaises(HTTPError) as error:
             call("/v1/models", key="invalid")
+        error.exception.close()
         self.assertIn(error.exception.code, [401, 403])
 
     def test_routes(self):
@@ -44,9 +45,12 @@ class Gateway(unittest.TestCase):
         completion(key)
         with self.assertRaises(HTTPError) as error:
             completion(key, "demo-b")
+        error.exception.close()
         self.assertEqual(error.exception.code, 403)
-        with self.assertRaises(HTTPError):
+        with self.assertRaises(HTTPError) as error:
             call("/team/list", key=settings()["WEBUI_GATEWAY_KEY"])
+        error.exception.close()
+        self.assertIn(error.exception.code, [401, 403])
 
     def test_metrics_reader(self):
         key = (STATE / "metrics.key").read_text()
@@ -57,6 +61,7 @@ class Gateway(unittest.TestCase):
             self.assertEqual(r.status, 200)
         with self.assertRaises(HTTPError) as error:
             completion(key)
+        error.exception.close()
         self.assertEqual(error.exception.code, 403)
 
     def test_budget(self):
@@ -68,7 +73,8 @@ class Gateway(unittest.TestCase):
             try:
                 completion(key)
             except HTTPError as e:
-                self.assertIn(e.code, [400, 403, 422, 429])
-                self.assertTrue(b"budget" in e.read().lower())
+                with e:
+                    self.assertIn(e.code, [400, 403, 422, 429])
+                    self.assertTrue(b"budget" in e.read().lower())
                 return
         self.fail("Synthetic budget was not enforced within 50s")

@@ -46,3 +46,7 @@ Ran two fixture authors across three tasks and four strategies. Recorded measure
 ### Phase 8
 
 Added owner decisions, a hiring rubric, an onboarding exercise, a review template and incident actions. Checked all relative Markdown paths, YAML and JSON files, and validated the three screenshots against running services. In a separate fresh Linux clone, setup preserved generated secrets, core and full profiles started, all 11 tests passed, promtool validated the scrape file and both dashboards and Langfuse passed live checks. Python 3.14 emitted resource warnings on rejected HTTP requests. Paid integrations and organizational outcomes remain outside this test.
+
+### Final regression check
+
+Closed expected HTTP error responses explicitly and added a fresh-directory setup test that enables one paid route with a dummy value, then restores the demo without issuing a request. All 12 tests passed under Python 3.14 with ResourceWarning promoted to an error. Rechecked lint and scanned the tracked tree with Gitleaks. No secrets are required to run the synthetic evaluation.
