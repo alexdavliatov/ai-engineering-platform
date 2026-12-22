@@ -35,17 +35,19 @@ class Handler(BaseHTTPRequestHandler):
                 503, {"error": {"message": "planned outage", "type": "server_error"}}
             )
         content = answer(model, data["messages"])
-        base = dict(
-            id="chatcmpl-" + uuid.uuid4().hex, model=model, created=int(time.time())
-        )
-        message = dict(role="assistant", content=content)
-        usage = dict(prompt_tokens=64, completion_tokens=32, total_tokens=96)
+        base = {
+            "id": "chatcmpl-" + uuid.uuid4().hex,
+            "model": model,
+            "created": int(time.time()),
+        }
+        message = {"role": "assistant", "content": content}
+        usage = {"prompt_tokens": 64, "completion_tokens": 32, "total_tokens": 96}
         if data.get("stream"):
             chunks = [
                 dict(
                     **base,
                     object="chat.completion.chunk",
-                    choices=[dict(index=0, delta=delta, finish_reason=reason)],
+                    choices=[{"index": 0, "delta": delta, "finish_reason": reason}],
                 )
                 for delta, reason in [(message, None), ({}, "stop")]
             ]
@@ -61,7 +63,7 @@ class Handler(BaseHTTPRequestHandler):
             dict(
                 **base,
                 object="chat.completion",
-                choices=[dict(index=0, message=message, finish_reason="stop")],
+                choices=[{"index": 0, "message": message, "finish_reason": "stop"}],
                 usage=usage,
             ),
         )

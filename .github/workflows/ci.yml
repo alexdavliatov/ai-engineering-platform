@@ -1,0 +1,50 @@
+name: Local platform
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Scan tracked tree before generating secrets
+        run: docker run --rm -v "$PWD:/src:ro" zricethezav/gitleaks:v8.30.1 dir /src --redact
+      - name: Validate and start unpaid routes
+        run: |
+          ./setup.sh
+          docker compose config -q
+          docker compose --profile '*' config -q
+          docker compose up -d --wait --wait-timeout 240
+          python3 scripts/bootstrap.py
+          python3 scripts/demo.py
+          python3 scripts/teams.py apply
+          python3 scripts/teams.py apply
+      - name: Exercise gateway policy
+        run: PYTHONPATH=scripts python3 -m unittest discover -s tests -v
+      - name: Check telemetry end to end
+        env:
+          LANGFUSE_ENABLED: 'true'
+        run: |
+          docker compose --profile observability up -d --wait --wait-timeout 360
+          docker compose exec -T prometheus promtool check config /etc/prometheus/prometheus.yml
+          python3 scripts/check_observability.py
+      - if: always()
+        run: if test -f .env; then docker compose --profile '*' down -v; fi
+  dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Scan core images for fixable critical vulnerabilities
+        run: |
+          ./setup.sh
+          docker compose config --images | sort -u > /tmp/core-images
+          while read -r image; do
+            docker run --rm -v trivy-cache:/root/.cache/ aquasec/trivy:0.77.0 image \
+              --image-src remote --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 1 "$image"
+          done < /tmp/core-images

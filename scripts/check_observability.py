@@ -5,7 +5,8 @@ import json
 import time
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
-from gateway import settings, ROOT, call
+
+from gateway import ROOT, call, settings
 
 config = settings()
 grafana = (config["GRAFANA_ADMIN_USER"], config["GRAFANA_ADMIN_PASSWORD"])
@@ -42,7 +43,7 @@ def check():
     ]
     call(
         "/v1/chat/completions",
-        dict(model="demo", messages=[dict(role="user", content="synthetic")]),
+        {"model": "demo", "messages": [{"role": "user", "content": "synthetic"}]},
         key=config["WEBUI_GATEWAY_KEY"],
     )
     for _ in range(40):

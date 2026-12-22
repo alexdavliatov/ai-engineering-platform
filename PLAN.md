@@ -6,7 +6,7 @@ Local branch from main ef918ed. Each entry records implementation, verification 
 - [x] P0.2 Publish the guide, CLI recipes and decisions
 - [x] P1.3 Provision teams and constrained credentials
 - [x] P1.4 Separate gateway telemetry from workflow outcomes
-- [ ] P1.5 Exercise policy and integration contracts in CI
+- [x] P1.5 Exercise policy and integration contracts in CI
 - [ ] P2.6 Run a bounded, reviewed development task
 - [ ] P2.7 Compare strategies on versioned fixtures
 - [ ] P2.8 Publish the engineering playbook
@@ -30,3 +30,7 @@ Applied twice to a real gateway. Mobile could call demo but received 403 for dem
 ### Phase 4
 
 Ran the full stack on an isolated Docker VM. Corrected the Langfuse health hostname and UTC timestamps. Promtool passed, both targets were up, Grafana served both dashboards, all 16 queries executed and Langfuse stored a new generation. Workflow gauges await actual runs. No productivity inference is supported.
+
+### Phase 5
+
+Five live tests passed, including a real fallback header and synthetic budget denial (HTTP 422). Checked Compose profiles and lint. Gitleaks found no leaks in the staged tree. Trivy reported no fixable critical issues for the local gateway image. Hosted Actions and other architectures remain unverified.

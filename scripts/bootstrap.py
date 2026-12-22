@@ -1,18 +1,19 @@
 """Run after the gateway is ready, before enabling optional profiles."""
 
 import os
-from gateway import call, STATE, ROOT, settings
+
+from gateway import ROOT, STATE, call, settings
 
 os.umask(0o077)
 metrics = STATE / "metrics.key"
 if not metrics.exists():
     key = call(
         "/key/generate",
-        dict(
-            key_alias="metrics-reader",
-            models=["demo"],
-            allowed_routes=["/metrics", "/metrics/"],
-        ),
+        {
+            "key_alias": "metrics-reader",
+            "models": ["demo"],
+            "allowed_routes": ["/metrics", "/metrics/"],
+        },
     )["key"]
     metrics.write_text(key)
     metrics.chmod(
@@ -22,12 +23,12 @@ if not metrics.exists():
 if not settings().get("WEBUI_GATEWAY_KEY"):
     key = call(
         "/key/generate",
-        dict(
-            key_alias="shared-chat",
-            models=["demo", "demo-b"],
-            max_budget=1,
-            rpm_limit=30,
-        ),
+        {
+            "key_alias": "shared-chat",
+            "models": ["demo", "demo-b"],
+            "max_budget": 1,
+            "rpm_limit": 30,
+        },
     )["key"]
     env = ROOT / ".env"
     lines = [

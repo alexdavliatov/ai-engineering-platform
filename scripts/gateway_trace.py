@@ -1,10 +1,11 @@
-from datetime import timezone
 import asyncio
+import logging
 import os
 import uuid
-import logging
+from datetime import UTC
+
 from litellm.integrations.custom_logger import CustomLogger
-from traces import send, event
+from traces import event, send
 
 
 class Summary(CustomLogger):
@@ -19,8 +20,8 @@ class Summary(CustomLogger):
                 id=uuid.uuid4().hex[:16],
                 traceId=trace,
                 name="completion",
-                startTime=start.astimezone(timezone.utc).isoformat(),
-                endTime=end.astimezone(timezone.utc).isoformat(),
+                startTime=start.astimezone(UTC).isoformat(),
+                endTime=end.astimezone(UTC).isoformat(),
                 level="DEFAULT" if status == "success" else "ERROR",
             ),
         ]
@@ -29,7 +30,7 @@ class Summary(CustomLogger):
                 send, "http://langfuse-web:3000", os.environ, events
             )
         except (OSError, ValueError):
-            logging.warning("Langfuse delivery failed")
+            logging.getLogger(__name__).warning("Langfuse delivery failed")
 
     async def async_log_success_event(self, kwargs, response_obj, start_time, end_time):
         await self.record("success", start_time, end_time)

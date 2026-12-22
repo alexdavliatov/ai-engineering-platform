@@ -1,6 +1,7 @@
 """Publish only aggregate gauges. Keep task artifacts outside the scrape directory."""
 
 import json
+
 from gateway import STATE
 
 

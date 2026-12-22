@@ -4,7 +4,8 @@ import argparse
 import json
 import os
 import re
-from gateway import call, STATE, ROOT
+
+from gateway import ROOT, STATE, call
 
 POLICY = ROOT / "governance/teams.json"
 KEYS = STATE / "keys"
@@ -28,14 +29,14 @@ def reconcile(policy):
             raise ValueError("Explicit models and positive limits required")
         alias = "reference-" + slug
         matches = [team for team in current if team["team_alias"] == alias]
-        team = dict(
-            team_alias=alias,
-            max_budget=p["budget"],
-            budget_duration="30d",
-            rpm_limit=p["rpm"],
-            models=p["models"],
-            metadata={"name": p["name"], "owner": "reference-demo"},
-        )
+        team = {
+            "team_alias": alias,
+            "max_budget": p["budget"],
+            "budget_duration": "30d",
+            "rpm_limit": p["rpm"],
+            "models": p["models"],
+            "metadata": {"name": p["name"], "owner": "reference-demo"},
+        }
         if matches:
             if (
                 len(matches) != 1
@@ -51,16 +52,16 @@ def reconcile(policy):
             path = KEYS / label
             if path.with_suffix(".revoked").exists():
                 continue
-            params = dict(
-                team_id=team_id,
-                key_alias=label,
-                models=p["models"],
-                max_budget=p["budget"] / 2,
-                rpm_limit=p["rpm"] // 2,
-                budget_duration="30d",
-                metadata={"owner": owner, "use_case": p["use_case"]},
-                allowed_routes=["/v1/chat/completions", "/v1/models"],
-            )
+            params = {
+                "team_id": team_id,
+                "key_alias": label,
+                "models": p["models"],
+                "max_budget": p["budget"] / 2,
+                "rpm_limit": p["rpm"] // 2,
+                "budget_duration": "30d",
+                "metadata": {"owner": owner, "use_case": p["use_case"]},
+                "allowed_routes": ["/v1/chat/completions", "/v1/models"],
+            }
             if path.exists():
                 call("/key/update", dict(params, key=path.read_text()))
             else:

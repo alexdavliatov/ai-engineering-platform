@@ -68,3 +68,7 @@ Issue separate keys per workload in Virtual Keys. Restrict models, set RPM and a
 See [decisions](docs/adr/), [validation notes](PLAN.md) and [the open streaming proposal](https://github.com/alexdavliatov/litellm-poc/pull/1). Roadmap priorities are provider contract tests with explicit spend approval, retention enforcement and a matched pilot with quality guardrails.
 
 See the [team onboarding and rotation guide](governance/) to apply the four example policies.
+
+## Verification
+
+Run `python3 scripts/teams.py apply`, then `PYTHONPATH=scripts python3 -m unittest discover -s tests -v` against a fresh demo. Tests create and delete a disposable budget key and send synthetic traffic. See [CI](.github/workflows/ci.yml) for Compose validation, a clean-tree secret scan, core image vulnerability checks and the telemetry contract. CI needs registry access and no paid API credentials. Never run its volume cleanup against retained data.
