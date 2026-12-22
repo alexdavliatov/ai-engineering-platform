@@ -8,9 +8,11 @@ This local reference implementation puts **LiteLLM** between clients and models.
 
 ## Run the demo
 
-From a checkout of this revision, use Bash, Python 3.11+ and Docker Compose v2 with `--wait`. Allow a few minutes with cached images. Cold pulls and migrations can take longer. No Python packages are needed.
+Use Bash, Python 3.11+ and Docker Compose v2 with `--wait`. Allow a few minutes with cached images. Cold pulls and migrations can take longer. No Python packages are needed.
 
 ```bash
+git clone https://github.com/alexdavliatov/ai-engineering-platform.git
+cd ai-engineering-platform
 ./setup.sh
 docker compose up -d --wait
 python3 scripts/bootstrap.py
@@ -38,7 +40,7 @@ flowchart LR
   LF --> Stores[Worker, Postgres, ClickHouse, Valkey, MinIO]
 ```
 
-The gateway handles [virtual keys](https://docs.litellm.ai/docs/proxy/virtual_keys), routing and spend. Postgres keeps policy across restarts. `demo` and `demo-b` route to different fixtures. `demo-failover` returns a deliberate 503 upstream and [falls back](https://docs.litellm.ai/docs/proxy/reliability) to `demo`. No default route can silently switch to a paid model.
+The gateway handles [virtual keys](https://docs.litellm.ai/docs/proxy/virtual_keys), routing and spend. Postgres keeps policy across restarts. Both databases use a [small local build](postgres/Dockerfile) of PostgreSQL 16 that starts as the unprivileged postgres user. Use fresh named volumes or check data directory ownership before migrating. `demo` and `demo-b` route to different fixtures. `demo-failover` returns a deliberate 503 upstream and [falls back](https://docs.litellm.ai/docs/proxy/reliability) to `demo`. No default route can silently switch to a paid model.
 
 ### Optional services
 
@@ -74,7 +76,7 @@ Issue separate keys per workload in Virtual Keys. Restrict models, set RPM and a
 - **Privacy** — use synthetic inputs. Prompt logging is disabled in callbacks and spend logs. Chat history, exception text, URLs and metric labels may still carry sensitive data. Never paste source secrets. Only loopback ports are published. Local users can still reach them.
 - **Before shared use** — isolate tenants and egress, require TLS, SSO and RBAC, close registration, move secrets to a vault, filter and expire telemetry, pin image digests, test restores and rehearse revocation. No HA, formal isolation guarantee or production SLO is claimed.
 
-See [decisions](docs/adr/), [validation notes](PLAN.md) and [the open streaming proposal](https://github.com/alexdavliatov/litellm-poc/pull/1). Roadmap priorities are provider contract tests with explicit spend approval, retention enforcement and a matched pilot with quality guardrails.
+See [decisions](docs/adr/), [validation notes](PLAN.md) and [the open streaming proposal](https://github.com/alexdavliatov/ai-engineering-platform/pull/1). Roadmap priorities are provider contract tests with explicit spend approval, retention enforcement and a matched pilot with quality guardrails.
 
 ## Introducing the platform
 

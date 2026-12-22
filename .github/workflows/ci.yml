@@ -45,8 +45,13 @@ jobs:
       - name: Scan core images for fixable critical vulnerabilities
         run: |
           ./setup.sh
+          docker compose build --pull db
+          docker compose pull --ignore-buildable
           docker compose config --images | sort -u > /tmp/core-images
+          test "$(wc -l < /tmp/core-images)" -eq 3
           while read -r image; do
-            docker run --rm -v trivy-cache:/root/.cache/ aquasec/trivy:0.77.0 image \
-              --image-src remote --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 1 "$image"
+            docker image save -o /tmp/core.tar "$image"
+            docker run --rm -v trivy-cache:/root/.cache/ -v /tmp/core.tar:/core.tar:ro \
+              aquasec/trivy:0.77.0 image --input /core.tar \
+              --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 1
           done < /tmp/core-images

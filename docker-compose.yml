@@ -41,7 +41,7 @@ services:
       timeout: 4s
       retries: 30
   db:
-    image: docker.io/library/postgres:16
+    build: ./postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: litellm
@@ -198,7 +198,7 @@ services:
     profiles:
     - observability
   langfuse-postgres:
-    image: docker.io/library/postgres:16
+    build: ./postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres

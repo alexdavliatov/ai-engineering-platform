@@ -50,3 +50,7 @@ Added owner decisions, a hiring rubric, an onboarding exercise, a review templat
 ### Final regression check
 
 Closed expected HTTP error responses explicitly and added a fresh-directory setup test that enables one paid route with a dummy value, then restores the demo without issuing a request. All 12 tests passed under Python 3.14 with ResourceWarning promoted to an error. Rechecked lint and scanned the tracked tree with Gitleaks. No secrets are required to run the synthetic evaluation.
+
+### Public release checks
+
+The first hosted run passed the integration job. Trivy flagged CVE-2025-68121 in the Go runtime embedded in the PostgreSQL image's gosu helper. Both databases now start directly as postgres without that helper. Verified UID 999 and readiness on a fresh volume. CI scans the actual built database image and both pulled images with the same critical severity gate.
