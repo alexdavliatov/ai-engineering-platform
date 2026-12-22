@@ -1,0 +1,354 @@
+services:
+  litellm:
+    image: ghcr.io/berriai/litellm:v1.114.2
+    restart: unless-stopped
+    ports:
+    - 127.0.0.1:4000:4000
+    volumes:
+    - ./.local/routes.yaml:/app/config.yaml:ro
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?run ./setup.sh}
+      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:?run ./setup.sh}
+      DATABASE_URL: postgresql://litellm:${POSTGRES_PASSWORD:?run ./setup.sh}@db:5432/litellm
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:?run ./setup.sh}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:?run ./setup.sh}
+      PLATFORM_OPENAI_KEY: ${PLATFORM_OPENAI_KEY:-}
+      PLATFORM_ANTHROPIC_KEY: ${PLATFORM_ANTHROPIC_KEY:-}
+      PLATFORM_GEMINI_KEY: ${PLATFORM_GEMINI_KEY:-}
+      PLATFORM_DEEPSEEK_KEY: ${PLATFORM_DEEPSEEK_KEY:-}
+      LITELLM_LOCAL_MODEL_COST_MAP: 'True'
+      LITELLM_TELEMETRY: 'False'
+    command:
+    - --config
+    - /app/config.yaml
+    - --port
+    - '4000'
+    depends_on:
+      db:
+        condition: service_healthy
+      mock:
+        condition: service_healthy
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request; urllib.request.urlopen("http://127.0.0.1:4000/health/readiness")
+      interval: 5s
+      timeout: 4s
+      retries: 30
+  db:
+    image: docker.io/library/postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: litellm
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run ./setup.sh}
+      POSTGRES_DB: litellm
+    volumes:
+    - litellm-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready -U litellm
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:v0.14.3
+    restart: unless-stopped
+    ports:
+    - 127.0.0.1:3000:8080
+    volumes:
+    - open-webui-data:/app/backend/data
+    environment:
+      OPENAI_API_BASE_URL: http://litellm:4000/v1
+      OPENAI_API_KEY: ${WEBUI_GATEWAY_KEY:-unconfigured}
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?run ./setup.sh}
+      ENABLE_OLLAMA_API: 'false'
+      ENABLE_PERSISTENT_CONFIG: 'false'
+      OFFLINE_MODE: 'true'
+    depends_on:
+      litellm:
+        condition: service_healthy
+    profiles:
+    - chat
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request; urllib.request.urlopen("http://127.0.0.1:8080/health")
+      interval: 5s
+      timeout: 4s
+      retries: 30
+  ollama:
+    image: ollama/ollama:0.13.5
+    restart: unless-stopped
+    ports:
+    - 127.0.0.1:11434:11434
+    volumes:
+    - ollama-data:/root/.ollama
+    profiles:
+    - local
+    healthcheck:
+      test:
+      - CMD
+      - ollama
+      - list
+      interval: 5s
+      timeout: 4s
+      retries: 30
+  langfuse-web:
+    image: docker.io/langfuse/langfuse:3.227.1
+    restart: unless-stopped
+    ports:
+    - 127.0.0.1:3002:3000
+    depends_on:
+      langfuse-postgres:
+        condition: service_healthy
+      langfuse-clickhouse:
+        condition: service_healthy
+      langfuse-minio:
+        condition: service_healthy
+      langfuse-redis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:${LANGFUSE_POSTGRES_PASSWORD:?run ./setup.sh}@langfuse-postgres:5432/langfuse
+      SALT: ${LANGFUSE_SALT:?run ./setup.sh}
+      ENCRYPTION_KEY: ${LANGFUSE_ENCRYPTION_KEY:?run ./setup.sh}
+      NEXTAUTH_SECRET: ${LANGFUSE_NEXTAUTH_SECRET:?run ./setup.sh}
+      NEXTAUTH_URL: http://localhost:3002
+      TELEMETRY_ENABLED: 'false'
+      CLICKHOUSE_MIGRATION_URL: clickhouse://langfuse-clickhouse:9000
+      CLICKHOUSE_URL: http://langfuse-clickhouse:8123
+      CLICKHOUSE_USER: clickhouse
+      CLICKHOUSE_PASSWORD: ${LANGFUSE_CLICKHOUSE_PASSWORD:?run ./setup.sh}
+      LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
+      LANGFUSE_S3_EVENT_UPLOAD_REGION: auto
+      LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: minio
+      LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: ${LANGFUSE_MINIO_PASSWORD:?run ./setup.sh}
+      LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://langfuse-minio:9000
+      LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: 'true'
+      LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: langfuse
+      LANGFUSE_S3_MEDIA_UPLOAD_REGION: auto
+      LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: minio
+      LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: ${LANGFUSE_MINIO_PASSWORD:?run ./setup.sh}
+      LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://langfuse-minio:9000
+      LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: 'true'
+      CLICKHOUSE_CLUSTER_ENABLED: 'false'
+      REDIS_HOST: langfuse-redis
+      REDIS_PORT: '6379'
+      REDIS_AUTH: ${LANGFUSE_REDIS_PASSWORD:?run ./setup.sh}
+      LANGFUSE_INIT_ORG_ID: platform
+      LANGFUSE_INIT_ORG_NAME: Engineering
+      LANGFUSE_INIT_PROJECT_ID: demo
+      LANGFUSE_INIT_PROJECT_NAME: Demo
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:?run ./setup.sh}
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: ${LANGFUSE_SECRET_KEY:?run ./setup.sh}
+      LANGFUSE_INIT_USER_EMAIL: admin@example.org
+      LANGFUSE_INIT_USER_NAME: Demo
+      LANGFUSE_INIT_USER_PASSWORD: ${LANGFUSE_ADMIN_PASSWORD:?run ./setup.sh}
+      AUTH_DISABLE_SIGNUP: 'true'
+    profiles:
+    - observability
+    healthcheck:
+      test:
+      - CMD
+      - node
+      - -e
+      - fetch('http://127.0.0.1:3000/api/public/health').then(r=>process.exit(r.ok?0:1))
+      interval: 5s
+      timeout: 4s
+      retries: 30
+  langfuse-worker:
+    image: docker.io/langfuse/langfuse-worker:3.227.1
+    restart: unless-stopped
+    depends_on:
+      langfuse-web:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:${LANGFUSE_POSTGRES_PASSWORD:?run ./setup.sh}@langfuse-postgres:5432/langfuse
+      SALT: ${LANGFUSE_SALT:?run ./setup.sh}
+      ENCRYPTION_KEY: ${LANGFUSE_ENCRYPTION_KEY:?run ./setup.sh}
+      NEXTAUTH_URL: http://localhost:3002
+      TELEMETRY_ENABLED: 'false'
+      CLICKHOUSE_MIGRATION_URL: clickhouse://langfuse-clickhouse:9000
+      CLICKHOUSE_URL: http://langfuse-clickhouse:8123
+      CLICKHOUSE_USER: clickhouse
+      CLICKHOUSE_PASSWORD: ${LANGFUSE_CLICKHOUSE_PASSWORD:?run ./setup.sh}
+      LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
+      LANGFUSE_S3_EVENT_UPLOAD_REGION: auto
+      LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: minio
+      LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: ${LANGFUSE_MINIO_PASSWORD:?run ./setup.sh}
+      LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://langfuse-minio:9000
+      LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: 'true'
+      LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: langfuse
+      LANGFUSE_S3_MEDIA_UPLOAD_REGION: auto
+      LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: minio
+      LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: ${LANGFUSE_MINIO_PASSWORD:?run ./setup.sh}
+      LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://langfuse-minio:9000
+      LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: 'true'
+      CLICKHOUSE_CLUSTER_ENABLED: 'false'
+      REDIS_HOST: langfuse-redis
+      REDIS_PORT: '6379'
+      REDIS_AUTH: ${LANGFUSE_REDIS_PASSWORD:?run ./setup.sh}
+    profiles:
+    - observability
+  langfuse-postgres:
+    image: docker.io/library/postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${LANGFUSE_POSTGRES_PASSWORD:?run ./setup.sh}
+      POSTGRES_DB: langfuse
+    volumes:
+    - langfuse-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready -U postgres
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    profiles:
+    - observability
+  langfuse-clickhouse:
+    image: docker.io/clickhouse/clickhouse-server:26.3.62.3
+    restart: unless-stopped
+    environment:
+      CLICKHOUSE_USER: clickhouse
+      CLICKHOUSE_PASSWORD: ${LANGFUSE_CLICKHOUSE_PASSWORD:?run ./setup.sh}
+    volumes:
+    - langfuse-clickhouse-data:/var/lib/clickhouse
+    - langfuse-clickhouse-logs:/var/log/clickhouse-server
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    healthcheck:
+      test:
+      - CMD
+      - clickhouse-client
+      - --user
+      - clickhouse
+      - --password
+      - ${LANGFUSE_CLICKHOUSE_PASSWORD:?run ./setup.sh}
+      - --query
+      - SELECT 1
+      interval: 5s
+      timeout: 4s
+      retries: 30
+    profiles:
+    - observability
+  langfuse-minio:
+    image: cgr.dev/chainguard/minio
+    restart: unless-stopped
+    entrypoint: sh
+    command: -c 'mkdir -p /data/langfuse && minio server /data --console-address ":9001"'
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: ${LANGFUSE_MINIO_PASSWORD:?run ./setup.sh}
+    volumes:
+    - langfuse-minio-data:/data
+    healthcheck:
+      test:
+      - CMD
+      - mc
+      - ready
+      - local
+      interval: 5s
+      timeout: 4s
+      retries: 30
+    profiles:
+    - observability
+  langfuse-redis:
+    image: valkey/valkey:8-alpine
+    restart: unless-stopped
+    command: --requirepass ${LANGFUSE_REDIS_PASSWORD:?run ./setup.sh}
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - valkey-cli -a "${LANGFUSE_REDIS_PASSWORD:?run ./setup.sh}" ping | grep -q PONG
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    profiles:
+    - observability
+  prometheus:
+    image: docker.io/prom/prometheus:v3.10.0
+    restart: unless-stopped
+    ports:
+    - 127.0.0.1:9090:9090
+    volumes:
+    - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    - ./.local/metrics.key:/etc/prometheus/metrics.key:ro
+    - prometheus-data:/prometheus
+    command:
+    - --config.file=/etc/prometheus/prometheus.yml
+    - --storage.tsdb.retention.time=90d
+    profiles:
+    - observability
+    healthcheck:
+      test:
+      - CMD
+      - wget
+      - -qO-
+      - http://127.0.0.1:9090/-/ready
+      interval: 5s
+      timeout: 4s
+      retries: 30
+  grafana:
+    image: docker.io/grafana/grafana:12.4.1
+    restart: unless-stopped
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    ports:
+    - 127.0.0.1:3001:3000
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?run ./setup.sh}
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+    volumes:
+    - grafana-data:/var/lib/grafana
+    - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    profiles:
+    - observability
+    healthcheck:
+      test:
+      - CMD
+      - wget
+      - -qO-
+      - http://127.0.0.1:3000/api/health
+      interval: 5s
+      timeout: 4s
+      retries: 30
+  mock:
+    image: docker.io/library/python:3.12-alpine
+    user: 65534:65534
+    read_only: true
+    volumes:
+    - ./scripts/mock.py:/mock.py:ro
+    command:
+    - python
+    - -B
+    - /mock.py
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request; urllib.request.urlopen("http://127.0.0.1:8080/")
+      interval: 5s
+      timeout: 4s
+      retries: 30
+volumes:
+  litellm-db-data: null
+  open-webui-data: null
+  ollama-data: null
+  langfuse-postgres-data: null
+  langfuse-clickhouse-data: null
+  langfuse-clickhouse-logs: null
+  langfuse-minio-data: null
+  prometheus-data: null
+  grafana-data: null

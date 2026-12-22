@@ -1,0 +1,34 @@
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL
+  store_prompts_in_spend_logs: false
+
+litellm_settings:
+  turn_off_message_logging: true
+  request_timeout: 45
+  num_retries: 0
+  callbacks: ["prometheus"]
+
+router_settings:
+  routing_strategy: simple-shuffle
+  num_retries: 0
+  fallbacks:
+    - demo-failover: ["demo"]
+
+# setup.sh appends selected model list entries here.
+model_list:
+  - model_name: demo
+    litellm_params: &mock
+      model: openai/fixture-a
+      api_base: http://mock:8080/v1
+      api_key: local
+      input_cost_per_token: 0.000001
+      output_cost_per_token: 0.000002
+  - model_name: demo-b
+    litellm_params:
+      <<: *mock
+      model: openai/fixture-b
+  - model_name: demo-failover
+    litellm_params:
+      <<: *mock
+      model: openai/unavailable

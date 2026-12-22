@@ -1,0 +1,20 @@
+# Delivery and evidence
+
+Local branch from main ef918ed. Each entry records implementation, verification and residual risk. No release or production certification implied.
+
+- [x] P0.1 Stabilize Compose, routing and bootstrap
+- [ ] P0.2 Publish the guide, CLI recipes and decisions
+- [ ] P1.3 Provision teams and constrained credentials
+- [ ] P1.4 Separate gateway telemetry from workflow outcomes
+- [ ] P1.5 Exercise policy and integration contracts in CI
+- [ ] P2.6 Run a bounded, reviewed development task
+- [ ] P2.7 Compare strategies on versioned fixtures
+- [ ] P2.8 Publish the engineering playbook
+
+## Baseline
+
+Inspected both remote branches and open PR #1 (1e81072). It pins 1.91.0 for Gemini SSE and adds a preview alias. Use a newer release and retain the preview as opt-in. No merge. Main's setup omitted the entire monitoring environment, printed the master key and handed it to chat. All profiles started together. The router could cycle, cross providers or target an absent local model. DeepSeek mappings and hardcoded prices were unreliable. The old dashboard exposed identity labels and duplicated failure panels. No CI or reproducible tests existed.
+
+### Phase 1
+
+Split chat, Ollama and monitoring from core. Generate private secrets once, mount a rendered catalog and use single-node ClickHouse without Keeper. Verified image manifests, Compose configuration, cold core startup under Podman, DB readiness, two completions and real 503 failover. Bootstrap twice succeeded. A route-limited key scraped metrics (200) and was denied model listing (403). No paid API was called. Full stack verification follows.

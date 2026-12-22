@@ -1,0 +1,4 @@
+  - model_name: llama3.1-local
+    litellm_params:
+      model: ollama/llama3.1
+      api_base: http://ollama:11434

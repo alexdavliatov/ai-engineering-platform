@@ -1,0 +1,10 @@
+# Secrets — never commit
+.env
+
+# Claude Code
+.claude/
+.env.*
+!.env.example
+.local/
+__pycache__/
+.ruff_cache/
