@@ -73,6 +73,10 @@ See the [team onboarding and rotation guide](governance/) to apply the four exam
 
 Follow the [eight-stage workflow](examples/) to review an integer function, run isolated tests and decide whether to approve it. Inspect the trace and the separate outcome dashboard.
 
+![Eight-stage Langfuse trace with human approval pending](docs/images/workflow.png)
+
+This local trace deliberately omits inputs and outputs. The [sample evaluation](evaluations/sample.md) covers 24 actual executions using scripted model behavior. See the [method and dataset](evaluations/) before interpreting it.
+
 ## Verification
 
 Run `python3 scripts/teams.py apply`, then `PYTHONPATH=scripts python3 -m unittest discover -s tests -v` against a fresh demo. Tests create and delete a disposable budget key and send synthetic traffic. See [CI](.github/workflows/ci.yml) for Compose validation, a clean-tree secret scan, core image vulnerability checks and the telemetry contract. CI needs registry access and no paid API credentials. Never run its volume cleanup against retained data.

@@ -8,7 +8,7 @@ Local branch from main ef918ed. Each entry records implementation, verification 
 - [x] P1.4 Separate gateway telemetry from workflow outcomes
 - [x] P1.5 Exercise policy and integration contracts in CI
 - [x] P2.6 Run a bounded, reviewed development task
-- [ ] P2.7 Compare strategies on versioned fixtures
+- [x] P2.7 Compare strategies on versioned fixtures
 - [ ] P2.8 Publish the engineering playbook
 
 ## Baseline
@@ -38,3 +38,7 @@ Five live tests passed, including a real fallback header and synthetic budget de
 ### Phase 6
 
 Six role calls, isolated tests and an interactive decision form one workflow. All 10 tests passed including retry, limit and adverse review cases. Retrieved all eight observations from Langfuse and a workflow_passed sample from Prometheus. Unattended runs remained pending. The agents are deterministic fixtures and the arithmetic sandbox is deliberately narrow.
+
+### Phase 7
+
+Ran two fixture authors across three tasks and four strategies. Recorded measured time, seeded review decisions, case results, rework flags and simulated cost. Verified the sample regenerates from all 24 unique records. Results exercise the harness only. No human efficiency or real model comparison is claimed.

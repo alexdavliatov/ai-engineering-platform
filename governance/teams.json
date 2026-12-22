@@ -2,5 +2,5 @@
   "backend":  {"name":"Backend", "models":["demo","demo-b","demo-failover"], "budget":10, "rpm":60, "individual":"dev01", "use_case":"implementation"},
   "mobile":   {"name":"Mobile", "models":["demo"], "budget":6, "rpm":30, "individual":"dev02", "use_case":"review"},
   "qa":       {"name":"QA", "models":["demo","demo-b"], "budget":5, "rpm":40, "individual":"dev03", "use_case":"testing"},
-  "platform": {"name":"Platform Engineering", "models":["demo","demo-b","demo-failover"], "budget":15, "rpm":100, "individual":"dev04", "use_case":"workflow"}
+  "platform": {"name":"Platform Engineering", "models":["demo","demo-b","demo-failover"], "budget":15, "rpm":240, "individual":"dev04", "use_case":"workflow"}
 }

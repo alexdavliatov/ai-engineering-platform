@@ -22,7 +22,7 @@ def publish():
     if suite.exists():
         rows = json.loads(suite.read_text())
         reviewed = [r for r in rows if r["review_agrees"] is not None]
-        gauges["evaluation_correct_fraction"] = sum(r["passed"] for r in rows) / len(
+        gauges["evaluation_correct_fraction"] = sum(r["correct"] for r in rows) / len(
             rows
         )
         if reviewed:

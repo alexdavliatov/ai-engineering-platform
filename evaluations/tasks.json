@@ -1,0 +1,12 @@
+[
+  {
+    "id":"absolute",
+    "request":"Implement solve(x) returning the absolute value of a signed integer.",
+    "cases":[[-13,13],[-1,1],[0,0],[1,1],[135,135]]
+  },
+  {
+    "id":"batches",
+    "request":"Implement solve(x) returning the number of ten-item batches needed for x nonnegative items. Include partial batches.",
+    "cases":[[0,0],[1,1],[9,1],[10,1],[11,2],[30,3]]
+  }
+]
