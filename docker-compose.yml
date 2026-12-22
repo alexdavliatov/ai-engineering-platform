@@ -278,7 +278,7 @@ services:
     profiles:
     - observability
   outcomes:
-    image: docker.io/library/python:3.12-alpine
+    image: docker.io/library/python:3.15-alpine
     profiles: [observability]
     user: "65534:65534"
     read_only: true
@@ -335,7 +335,7 @@ services:
       timeout: 4s
       retries: 30
   mock:
-    image: docker.io/library/python:3.12-alpine
+    image: docker.io/library/python:3.15-alpine
     user: 65534:65534
     read_only: true
     volumes:
