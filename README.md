@@ -1,10 +1,19 @@
 # AI engineering platform
 
-How can four engineering teams try AI coding tools, control spend and decide which workflows deserve a wider rollout?
+[![CI](https://github.com/alexdavliatov/ai-engineering-platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/alexdavliatov/ai-engineering-platform/actions/workflows/ci.yml)
 
-This local reference implementation puts **LiteLLM** between clients and models. Each team gets a model allowlist and budget. A deliberately unreliable model makes failover observable. The default upstream is a deterministic HTTP fixture, so you can test the controls without a provider account or bill.
+A local reference platform for rolling out AI coding tools across engineering teams with control over access, spend and quality.
 
-**Explore the project** · [Engineering playbook](docs/engineering-playbook/) · [Team policies](governance/) · [SDLC example](examples/) · [Evaluation results](evaluations/sample.md) · [Design decisions](docs/adr/)
+- **Problem.** Teams adopt AI tools with separate provider keys. Nobody can see who spends what, block a model or show that the output is good enough to ship.
+- **What I built.** One LiteLLM gateway with a model allowlist and budget per team, cost dashboards, a development workflow that stops for human approval, and a playbook for running the pilot.
+- **What it shows.** The controls work end to end. CI starts the platform from scratch and proves that a disallowed model is blocked, a spent budget stops requests, an outage falls back and a revoked key is dead.
+- **What it does not show.** Models here are scripted fixtures, so everything runs without a provider account or bill. There is no claim about real model quality or productivity yet. See [what was tested](docs/validation.md).
+
+![Grafana dashboard with requests, tokens and spend by team](docs/images/gateway.png)
+
+*Local run with synthetic traffic and prices.*
+
+**Explore the project** · [Engineering playbook](docs/engineering-playbook/) · [Team policies](governance/) · [SDLC example](examples/) · [Evaluation results](evaluations/sample.md) · [Design decisions](docs/adr/) · [What was tested](docs/validation.md)
 
 ## Run the demo
 
@@ -19,7 +28,7 @@ python3 scripts/bootstrap.py
 python3 scripts/demo.py
 ```
 
-Expect **Synthetic response from fixture-a**. Open [LiteLLM](http://127.0.0.1:4000/ui/) as `admin` using `LITELLM_MASTER_KEY` from the generated private `.env`. Check Model Management, then Usage after spend is flushed. The screenshot is from a local run. The two dollar amounts are **synthetic prices per million tokens**, not provider charges.
+Expect **Synthetic response from fixture-a**. Open [LiteLLM](http://127.0.0.1:4000/ui/) as `admin` using `LITELLM_MASTER_KEY` from the generated private `.env`. Check Model Management, then Usage after spend is flushed. In the screenshot, the two dollar amounts are **synthetic prices per million tokens**, not provider charges. LiteLLM also warns that environment-credential login is enabled. That is expected for this local demo. Create a separate admin account and turn it off before shared use.
 
 ![LiteLLM model management with the three local routes](docs/images/routes.png)
 
@@ -76,7 +85,7 @@ Issue separate keys per workload in Virtual Keys. Restrict models, set RPM and a
 - **Privacy** — use synthetic inputs. Prompt logging is disabled in callbacks and spend logs. Chat history, exception text, URLs and metric labels may still carry sensitive data. Never paste source secrets. Only loopback ports are published. Local users can still reach them.
 - **Before shared use** — isolate tenants and egress, require TLS, SSO and RBAC, close registration, move secrets to a vault, filter and expire telemetry, pin image digests, test restores and rehearse revocation. No HA, formal isolation guarantee or production SLO is claimed.
 
-See [decisions](docs/adr/), [validation notes](PLAN.md) and [the open streaming proposal](https://github.com/alexdavliatov/ai-engineering-platform/pull/1). Roadmap priorities are provider contract tests with explicit spend approval, retention enforcement and a matched pilot with quality guardrails.
+See [decisions](docs/adr/) and [known limits](docs/validation.md#known-limits). Next priorities are an evaluation on real models, provider contract tests with explicit spend approval, retention enforcement and a matched pilot with quality guardrails.
 
 ## Introducing the platform
 
@@ -92,4 +101,8 @@ This local trace deliberately omits inputs and outputs. The [sample evaluation](
 
 ## Verification
 
-Run `python3 scripts/teams.py apply`, then `PYTHONPATH=scripts python3 -m unittest discover -s tests -v` against a fresh demo. Tests create and delete a disposable budget key and send synthetic traffic. See [CI](.github/workflows/ci.yml) for Compose validation, a clean-tree secret scan, core image vulnerability checks and the telemetry contract. CI needs registry access and no paid API credentials. Never run its volume cleanup against retained data.
+Run `python3 scripts/teams.py apply`, then `PYTHONPATH=scripts python3 -m unittest discover -s tests -v` against a fresh demo. Tests create and delete a disposable budget key and team, and send synthetic traffic. See [CI](.github/workflows/ci.yml) for Compose validation, a clean-tree secret scan, image vulnerability checks and the telemetry contract. CI needs registry access and no paid API credentials. Never run its volume cleanup against retained data.
+
+## License
+
+[MIT](LICENSE)
