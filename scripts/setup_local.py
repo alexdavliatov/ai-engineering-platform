@@ -57,3 +57,10 @@ print("Local demo ready. Additional routes:", ", ".join(enabled) or "none")
 print("Recreate the gateway with docker compose up -d --force-recreate litellm")
 # The non-root gateway reads only the mounted file. Its parent stays private.
 (state / "routes.yaml").chmod(0o644)
+published = state / "public-metrics"
+published.mkdir(exist_ok=True)
+published.chmod(0o755)
+snapshot = published / "metrics.txt"
+if not snapshot.exists():
+    snapshot.write_text("# No workflows recorded yet\n")
+    snapshot.chmod(0o644)

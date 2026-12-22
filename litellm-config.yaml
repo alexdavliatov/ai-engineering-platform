@@ -7,7 +7,7 @@ litellm_settings:
   turn_off_message_logging: true
   request_timeout: 45
   num_retries: 0
-  callbacks: ["prometheus"]
+  callbacks: ["prometheus", "gateway_trace.handler"]
 
 router_settings:
   routing_strategy: simple-shuffle

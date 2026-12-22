@@ -40,7 +40,7 @@ The gateway handles [virtual keys](https://docs.litellm.ai/docs/proxy/virtual_ke
 
 ### Optional services
 
-Run bootstrap first. [Compose profiles](https://docs.docker.com/compose/how-tos/profiles/) can be combined.
+Run bootstrap first. To send gateway summaries, change LANGFUSE_ENABLED to true in .env before starting observability. See [measurement and privacy](docs/measurement.md). [Compose profiles](https://docs.docker.com/compose/how-tos/profiles/) can be combined.
 
 | Command after setup | What to check |
 |---|---|

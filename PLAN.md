@@ -5,7 +5,7 @@ Local branch from main ef918ed. Each entry records implementation, verification 
 - [x] P0.1 Stabilize Compose, routing and bootstrap
 - [x] P0.2 Publish the guide, CLI recipes and decisions
 - [x] P1.3 Provision teams and constrained credentials
-- [ ] P1.4 Separate gateway telemetry from workflow outcomes
+- [x] P1.4 Separate gateway telemetry from workflow outcomes
 - [ ] P1.5 Exercise policy and integration contracts in CI
 - [ ] P2.6 Run a bounded, reviewed development task
 - [ ] P2.7 Compare strategies on versioned fixtures
@@ -26,3 +26,7 @@ Replaced both guides, recorded trade-offs and captured the running LiteLLM UI wi
 ### Phase 3
 
 Applied twice to a real gateway. Mobile could call demo but received 403 for demo-b. Regeneration requires a commercial license, so rotation uses revoke then reissue. Tested old key 401, replacement success and revoked key 401. The local state approach needs one operator and rotation resets key-level spend.
+
+### Phase 4
+
+Ran the full stack on an isolated Docker VM. Corrected the Langfuse health hostname and UTC timestamps. Promtool passed, both targets were up, Grafana served both dashboards, all 16 queries executed and Langfuse stored a new generation. Workflow gauges await actual runs. No productivity inference is supported.
