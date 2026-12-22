@@ -1,4 +1,5 @@
 """A no-cost check through the same key used by chat."""
+
 from gateway import call, settings
 
 result = call(

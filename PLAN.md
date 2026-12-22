@@ -4,7 +4,7 @@ Local branch from main ef918ed. Each entry records implementation, verification 
 
 - [x] P0.1 Stabilize Compose, routing and bootstrap
 - [x] P0.2 Publish the guide, CLI recipes and decisions
-- [ ] P1.3 Provision teams and constrained credentials
+- [x] P1.3 Provision teams and constrained credentials
 - [ ] P1.4 Separate gateway telemetry from workflow outcomes
 - [ ] P1.5 Exercise policy and integration contracts in CI
 - [ ] P2.6 Run a bounded, reviewed development task
@@ -22,3 +22,7 @@ Split chat, Ollama and monitoring from core. Generate private secrets once, moun
 ### Phase 2
 
 Replaced both guides, recorded trade-offs and captured the running LiteLLM UI with synthetic routes. Verified local Markdown paths, admin sign-in and the quick-start client with a scoped key. Paid client compatibility still requires account-specific checks.
+
+### Phase 3
+
+Applied twice to a real gateway. Mobile could call demo but received 403 for demo-b. Regeneration requires a commercial license, so rotation uses revoke then reissue. Tested old key 401, replacement success and revoked key 401. The local state approach needs one operator and rotation resets key-level spend.

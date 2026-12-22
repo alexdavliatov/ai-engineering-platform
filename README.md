@@ -66,3 +66,5 @@ Issue separate keys per workload in Virtual Keys. Restrict models, set RPM and a
 - **Before shared use** — isolate tenants and egress, require TLS, SSO and RBAC, close registration, move secrets to a vault, filter and expire telemetry, pin image digests, test restores and rehearse revocation. No HA, formal isolation guarantee or production SLO is claimed.
 
 See [decisions](docs/adr/), [validation notes](PLAN.md) and [the open streaming proposal](https://github.com/alexdavliatov/litellm-poc/pull/1). Roadmap priorities are provider contract tests with explicit spend approval, retention enforcement and a matched pilot with quality guardrails.
+
+See the [team onboarding and rotation guide](governance/) to apply the four example policies.
