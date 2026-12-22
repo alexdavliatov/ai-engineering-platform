@@ -3,14 +3,21 @@
 import base64
 import json
 import time
+from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-from gateway import ROOT, call, settings
+from gateway import ROOT, STATE, call, settings
 
 config = settings()
 grafana = (config["GRAFANA_ADMIN_USER"], config["GRAFANA_ADMIN_PASSWORD"])
 langfuse = (config["LANGFUSE_PUBLIC_KEY"], config["LANGFUSE_SECRET_KEY"])
+
+# These stay empty until a fallback fails or a person approves a run.
+MAY_BE_EMPTY = {
+    "Failed fallbacks per second",
+    "Spend per approved passing task · includes failed attempts",
+}
 
 
 def get(port, path, auth=None):
@@ -28,7 +35,28 @@ def query(expr):
     return get(9090, "/api/v1/query?" + urlencode({"query": expr}))["data"]["result"]
 
 
+def chat(key, model):
+    call(
+        "/v1/chat/completions",
+        {"model": model, "messages": [{"role": "user", "content": "synthetic"}]},
+        key=key,
+    )
+
+
+def generate_traffic():
+    """Cover a success, a fallback and a denial so every rate has a source."""
+    chat(config["WEBUI_GATEWAY_KEY"], "demo")
+    chat((STATE / "keys/platform-team-workflow").read_text(), "demo-failover")
+    try:
+        chat(config["WEBUI_GATEWAY_KEY"], "demo-failover")
+    except HTTPError as error:
+        error.close()
+    else:
+        raise RuntimeError("Chat key reached a model outside its allowlist")
+
+
 def check():
+    panels = []
     for path in (ROOT / "grafana/provisioning/dashboards").glob("*.json"):
         expected = json.loads(path.read_text())
         dashboard = get(3001, "/api/dashboards/uid/" + expected["uid"], grafana)[
@@ -36,16 +64,15 @@ def check():
         ]
         assert len(dashboard["panels"]) == len(expected["panels"])
         for panel in dashboard["panels"]:
-            query(panel["targets"][0]["expr"])
-        print("Validated", dashboard["title"])
+            for target in panel["targets"]:
+                query(target["expr"])
+                panels.append((panel["title"], target["expr"]))
+        print("Provisioned", dashboard["title"])
     before = get(3002, "/api/public/traces?name=gateway.success&limit=10", langfuse)[
         "data"
     ]
-    call(
-        "/v1/chat/completions",
-        {"model": "demo", "messages": [{"role": "user", "content": "synthetic"}]},
-        key=config["WEBUI_GATEWAY_KEY"],
-    )
+    generate_traffic()
+    waiting = {}
     for _ in range(40):
         traces = get(
             3002, "/api/public/traces?name=gateway.success&limit=10", langfuse
@@ -55,15 +82,22 @@ def check():
             for t in traces
             if t["id"] not in {x["id"] for x in before} and t.get("observations")
         ]
-        if (
-            fresh
-            and len(query('up{job=~"litellm|workflow"} == 1')) == 2
-            and query("litellm_spend_metric_total")
-        ):
-            print("Both scrapes up, spend available and new Langfuse generation stored")
+        waiting = {
+            "new Langfuse generation": not fresh,
+            "both scrape targets": len(query('up{job=~"litellm|workflow"} == 1')) != 2,
+        } | {
+            f"panel '{title}'": not query(expr)
+            for title, expr in panels
+            if title not in MAY_BE_EMPTY
+        }
+        if not any(waiting.values()):
+            print(f"{len(panels)} panel queries, both scrapes and Langfuse checked")
             return
         time.sleep(3)
-    raise RuntimeError("Missing new trace with observations, spend or healthy targets")
+    missing = ", ".join(name for name, absent in waiting.items() if absent)
+    raise RuntimeError(
+        f"No data for {missing}. Run workflow.py and evaluate.py before this check."
+    )
 
 
 if __name__ == "__main__":
