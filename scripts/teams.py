@@ -81,6 +81,9 @@ def main():
     if not re.fullmatch("[a-z0-9_-]+", args.alias or ""):
         parser.error("Pass the exact local key alias")
     path = KEYS / args.alias
+    if not path.exists():
+        known = ", ".join(sorted(p.name for p in KEYS.iterdir() if not p.suffix))
+        parser.error(f"No active local key {args.alias}. Known: {known or 'none'}")
     # OSS rotation is revoke-first. Allow a short outage and preserve team spend.
     call("/key/delete", {"keys": [path.read_text()]})
     if args.action == "revoke":

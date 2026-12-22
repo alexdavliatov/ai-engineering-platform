@@ -4,6 +4,9 @@ import ast
 import json
 import subprocess
 import uuid
+from functools import cache
+
+from gateway import ROOT
 
 # Defense in depth. Only a single arithmetic return statement is needed.
 ALLOWED = (
@@ -36,6 +39,19 @@ for value,expected in cases:
     results.append(type(actual) is int and actual == expected)
 print(json.dumps(results))
 """
+
+
+@cache
+def image():
+    """Reuse the fixture image so its version lives only in docker-compose.yml."""
+    return subprocess.run(
+        ["docker", "compose", "config", "--images", "mock"],
+        cwd=ROOT,
+        text=True,
+        capture_output=True,
+        timeout=12,
+        check=True,
+    ).stdout.strip()
 
 
 def validate(source):
@@ -82,7 +98,7 @@ def test_code(source, cases):
         "--cpus=0.5",
         "--ulimit",
         "cpu=2:3",
-        "docker.io/library/python:3.12-alpine",
+        image(),
         "python",
         "-I",
         "-B",
