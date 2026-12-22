@@ -4,6 +4,8 @@ How can four engineering teams try AI coding tools, control spend and decide whi
 
 This local reference implementation puts **LiteLLM** between clients and models. Each team gets a model allowlist and budget. A deliberately unreliable model makes failover observable. The default upstream is a deterministic HTTP fixture, so you can test the controls without a provider account or bill.
 
+**Explore the project** · [Engineering playbook](docs/engineering-playbook/) · [Team policies](governance/) · [SDLC example](examples/) · [Evaluation results](evaluations/sample.md) · [Design decisions](docs/adr/)
+
 ## Run the demo
 
 From a checkout of this revision, use Bash, Python 3.11+ and Docker Compose v2 with `--wait`. Allow a few minutes with cached images. Cold pulls and migrations can take longer. No Python packages are needed.
@@ -40,7 +42,7 @@ The gateway handles [virtual keys](https://docs.litellm.ai/docs/proxy/virtual_ke
 
 ### Optional services
 
-Run bootstrap first. To send gateway summaries, change LANGFUSE_ENABLED to true in .env before starting observability. See [measurement and privacy](docs/measurement.md). [Compose profiles](https://docs.docker.com/compose/how-tos/profiles/) can be combined.
+Run bootstrap first. The full demo was tested on a four-CPU, 6 GiB ARM64 Linux VM with Docker. Budget extra disk space for images and persistent data. To send gateway summaries, set `LANGFUSE_ENABLED=true` in `.env` before starting observability. See [measurement and privacy](docs/measurement.md). [Compose profiles](https://docs.docker.com/compose/how-tos/profiles/) can be combined.
 
 | Command after setup | What to check |
 |---|---|
@@ -49,9 +51,16 @@ Run bootstrap first. To send gateway summaries, change LANGFUSE_ENABLED to true 
 | `./setup.sh --ollama && docker compose --profile local up -d --force-recreate litellm ollama` | Run `docker compose exec ollama ollama pull llama3.1` before using `llama3.1-local`. Allow disk and memory for the weights. |
 | `docker compose --profile '*' down` | Stop the stack and retain volumes. Keep .env and .local with them. |
 
+<details>
+<summary>Open WebUI connected through the scoped chat key</summary>
+
+![Open WebUI returning the synthetic fixture response](docs/images/chat.png)
+
+</details>
+
 ### Hosted routes and governance
 
-**Paid opt-in.** Put only the required PLATFORM_*_KEY values in .env. Run `./setup.sh --live` and `docker compose up -d --force-recreate litellm`. Re-run both commands after catalog edits. Combine with `--ollama` to retain local models. Omit `--live` to render only unpaid routes again. Remove unused credentials from .env and recreate containers to withdraw them.
+**Paid opt-in.** Put only the required `PLATFORM_*_KEY` values in .env. Run `./setup.sh --live` and `docker compose up -d --force-recreate litellm`. Re-run both commands after catalog edits. Combine with `--ollama` to retain local models. Omit `--live` to render only unpaid routes again. Remove unused credentials from .env and recreate containers to withdraw them.
 
 See [provider entries](providers/) for exact aliases and [CLI setup](CLI-SETUP.md) for Messages and Responses clients. Check availability and pricing against [OpenAI](https://developers.openai.com/api/docs/models/gpt-5.5), [Anthropic](https://platform.claude.com/docs/en/models/overview), [Gemini](https://ai.google.dev/gemini-api/docs/models) and [DeepSeek](https://api-docs.deepseek.com/quick_start/pricing/) before enabling them. Legacy Gemini 2.5 routes were retired here. `smart` shuffles between OpenAI and Anthropic when both are configured. Grant it only if both data destinations are approved.
 
@@ -67,7 +76,9 @@ Issue separate keys per workload in Virtual Keys. Restrict models, set RPM and a
 
 See [decisions](docs/adr/), [validation notes](PLAN.md) and [the open streaming proposal](https://github.com/alexdavliatov/litellm-poc/pull/1). Roadmap priorities are provider contract tests with explicit spend approval, retention enforcement and a matched pilot with quality guardrails.
 
-See the [team onboarding and rotation guide](governance/) to apply the four example policies.
+## Introducing the platform
+
+Use the [engineering playbook](docs/engineering-playbook/) to assign owners and agree on a decision before starting a pilot. Apply the [four team policies](governance/), then run a failure drill. Ask one team to show that a disallowed model is blocked and another to find a failed request in telemetry. Review cost and quality together using the [measurement guide](docs/measurement.md).
 
 ## From specification to review
 

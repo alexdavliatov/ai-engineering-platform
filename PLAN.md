@@ -9,7 +9,7 @@ Local branch from main ef918ed. Each entry records implementation, verification 
 - [x] P1.5 Exercise policy and integration contracts in CI
 - [x] P2.6 Run a bounded, reviewed development task
 - [x] P2.7 Compare strategies on versioned fixtures
-- [ ] P2.8 Publish the engineering playbook
+- [x] P2.8 Publish the engineering playbook
 
 ## Baseline
 
@@ -42,3 +42,7 @@ Six role calls, isolated tests and an interactive decision form one workflow. Al
 ### Phase 7
 
 Ran two fixture authors across three tasks and four strategies. Recorded measured time, seeded review decisions, case results, rework flags and simulated cost. Verified the sample regenerates from all 24 unique records. Results exercise the harness only. No human efficiency or real model comparison is claimed.
+
+### Phase 8
+
+Added owner decisions, a hiring rubric, an onboarding exercise, a review template and incident actions. Checked all relative Markdown paths, YAML and JSON files, and validated the three screenshots against running services. In a separate fresh Linux clone, setup preserved generated secrets, core and full profiles started, all 11 tests passed, promtool validated the scrape file and both dashboards and Langfuse passed live checks. Python 3.14 emitted resource warnings on rejected HTTP requests. Paid integrations and organizational outcomes remain outside this test.
