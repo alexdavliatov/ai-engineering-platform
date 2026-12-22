@@ -1,111 +1,43 @@
-# Подключение Claude Code и Codex к LiteLLM (демо)
+# Using coding clients through LiteLLM
 
-Оба CLI ходят в локальный LiteLLM по **виртуальному ключу**. Весь трафик и
-расход видно в LiteLLM UI (`http://localhost:4000/ui`), бюджет ключа ограничивает
-траты. По окончании демо всё откатывается в исходное состояние.
+These are **paid** integrations. The local fixtures implement Chat Completions only. Enable the corresponding hosted route as described in the [guide](README.md). Use separate virtual keys for each tool with an explicit budget, model list and rate limit. Run in a disposable directory with synthetic code and check each tool's permissions.
 
-## 0. Предусловие
-
-LiteLLM запущен (`docker compose up -d`), мастер-ключ в окружении:
+In a fresh Bash subshell, read the scoped key without echo or history.
 
 ```bash
-export LITELLM_MASTER_KEY=sk-...   # из .env
+read -rsp 'Virtual key: ' VIRTUAL_KEY
+echo
 ```
 
-## 1. Выпустить виртуальный ключ
+## Claude Code
 
-Через UI: `http://localhost:4000/ui` → Virtual Keys → Create Key
-(выбрать модели, задать budget).
-
-Или командой:
+Allow `claude-sonnet-4.6` and `claude-haiku`. The [gateway](https://code.claude.com/docs/en/llm-gateway) must serve /v1/messages and token counting. Clear competing provider credentials for this process. Map background requests too.
 
 ```bash
-curl -X POST http://localhost:4000/key/generate \
-  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"models":["claude-sonnet-4.6","claude-haiku","gpt-5.5","deepseek-v4-pro","deepseek-v4-flash"],"max_budget":5,"key_alias":"demo-cli"}'
+env -u ANTHROPIC_API_KEY ANTHROPIC_BASE_URL=http://127.0.0.1:4000 \
+  ANTHROPIC_AUTH_TOKEN="$VIRTUAL_KEY" ANTHROPIC_MODEL=claude-sonnet-4.6 \
+  ANTHROPIC_DEFAULT_HAIKU_MODEL=claude-haiku \
+  ANTHROPIC_DEFAULT_SONNET_MODEL=claude-sonnet-4.6 \
+  ANTHROPIC_DEFAULT_OPUS_MODEL=claude-sonnet-4.6 claude
 ```
 
-Из ответа возьми `"key": "sk-..."` — дальше это `VIRTUAL_KEY`.
+## Codex CLI
 
----
-
-## 2. Claude Code
-
-Claude Code общается по Anthropic Messages API (`/v1/messages`), который LiteLLM
-отдаёт. Настройка через переменные окружения — легко откатить.
+Allow `gpt-5.5`. Use a temporary [Codex configuration](https://developers.openai.com/codex/config-reference/) so existing credentials and defaults stay intact.
 
 ```bash
-export ANTHROPIC_BASE_URL=http://localhost:4000
-export ANTHROPIC_AUTH_TOKEN=VIRTUAL_KEY
-export ANTHROPIC_MODEL=claude-sonnet-4.6        # алиас из litellm-config.yaml
-export ANTHROPIC_SMALL_FAST_MODEL=claude-haiku  # быстрая модель для мелочей
-claude
-```
-
-### Откат
-
-```bash
-unset ANTHROPIC_BASE_URL ANTHROPIC_AUTH_TOKEN ANTHROPIC_MODEL ANTHROPIC_SMALL_FAST_MODEL
-```
-
-Или просто открой новый терминал — переменные не сохраняются между сессиями.
-Claude Code вернётся к обычному входу (подписка / прямой Anthropic-ключ).
-
----
-
-## 3. Codex CLI
-
-С февраля 2026 Codex поддерживает только `wire_api = "responses"` (Responses API).
-LiteLLM этот эндпоинт умеет, поэтому база указывает на `/v1`.
-
-Сначала бэкап конфига:
-
-```bash
-cp ~/.codex/config.toml ~/.codex/config.toml.bak
-```
-
-Добавь в `~/.codex/config.toml`:
-
-```toml
+demo_home=$(mktemp -d)
+cat > "$demo_home/config.toml" <<'TOML'
 model = "gpt-5.5"
 model_provider = "litellm"
 
 [model_providers.litellm]
-name = "LiteLLM"
-base_url = "http://localhost:4000/v1"
+name = "Local gateway"
+base_url = "http://127.0.0.1:4000/v1"
 env_key = "LITELLM_API_KEY"
 wire_api = "responses"
+TOML
+CODEX_HOME="$demo_home" LITELLM_API_KEY="$VIRTUAL_KEY" codex
 ```
 
-Запуск:
-
-```bash
-export LITELLM_API_KEY=VIRTUAL_KEY
-codex
-```
-
-> ID провайдера не может быть `openai`, `ollama` или `lmstudio` — они зарезервированы.
-> Поэтому используем `litellm`.
-
-### Откат
-
-```bash
-mv ~/.codex/config.toml.bak ~/.codex/config.toml   # вернуть прежний конфиг
-unset LITELLM_API_KEY
-```
-
-Если бэкапа не было — просто удали блок `[model_providers.litellm]` и строки
-`model_provider = "litellm"` / `model = "gpt-5.5"`, вернув `model_provider = "openai"`.
-
----
-
-## Проверка во время демо
-
-> **Важно:** Open WebUI — только чат-фронтенд. Расход в USD *нигде* не отображается
-> внутри Open WebUI. Смотреть деньги / токены нужно в **LiteLLM UI**.
-
-- Расход и логи запросов: `http://localhost:4000/ui` → Logs / Usage.
-- Лимит бюджета на ключе остановит траты после превышения `max_budget`.
-- Можно отозвать ключ в любой момент: UI → Virtual Keys → Delete, или
-  `curl -X POST http://localhost:4000/key/delete -H "Authorization: Bearer $LITELLM_MASTER_KEY" -H "Content-Type: application/json" -d '{"keys":["VIRTUAL_KEY"]}'`
+Confirm the alias and key in LiteLLM Usage after a minimal request. Stop if missing. Check client login overrides, Responses support and account access before retrying. Remove the disposable home after reviewing any session history. Revoke the key and exit the subshell. Neither paid client is exercised in CI.

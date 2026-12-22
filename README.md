@@ -1,135 +1,68 @@
-# LiteLLM + Open WebUI PoC
+# AI engineering platform
 
-Single Docker Compose stack that puts one OpenAI-compatible API gateway ([LiteLLM](https://github.com/BerriAI/litellm)) in front of OpenAI, Anthropic, Gemini, DeepSeek, and local Ollama models, with [Open WebUI](https://github.com/open-webui/open-webui) as a chat front-end.
+How can four engineering teams try AI coding tools, control spend and decide which workflows deserve a wider rollout?
 
-## What's included
+This local reference implementation puts **LiteLLM** between clients and models. Each team gets a model allowlist and budget. A deliberately unreliable model makes failover observable. The default upstream is a deterministic HTTP fixture, so you can test the controls without a provider account or bill.
 
-| Service | Port | Purpose |
-|---|---|---|
-| LiteLLM proxy | 4000 | AI gateway — routing, virtual keys, budgets, spend tracking |
-| Open WebUI | 3000 | Chat UI backed by LiteLLM |
-| Postgres | — (internal) | Stores virtual keys, teams, spend logs |
-| Ollama | 11434 | Local model runner (optional fallback) |
+## Run the demo
 
-**Models pre-configured:** `gpt-5.5`, `claude-opus-4.8`, `claude-sonnet-4.6`, `claude-haiku`, `gemini-2.5-pro`, `gemini-2.5-flash`, `deepseek-v4-pro`, `deepseek-v4-flash`, `llama3.1-local`, plus a `smart` alias that load-balances across providers with automatic fallbacks.
-
-## Prerequisites
-
-- Docker + Docker Compose
-- API keys for the providers you want to use (at least one)
-
-## Quick start
+From a checkout of this revision, use Bash, Python 3.11+ and Docker Compose v2 with `--wait`. Allow a few minutes with cached images. Cold pulls and migrations can take longer. No Python packages are needed.
 
 ```bash
-# 1. Clone
-git clone https://github.com/alexdavliatov/litellm-poc.git
-cd litellm-poc
-
-# 2. Generate secrets and enter your API keys
 ./setup.sh
-
-# 3. Start everything
-docker compose up -d
-
-# 4. Open the chat UI
-open http://localhost:3000
-
-# 5. Open the admin UI (login with your LITELLM_MASTER_KEY from .env)
-open http://localhost:4000/ui
+docker compose up -d --wait
+python3 scripts/bootstrap.py
+python3 scripts/demo.py
 ```
 
-`setup.sh` generates all random secrets and writes `.env`. Re-run with `--force` to regenerate.
+Expect **Synthetic response from fixture-a**. Open [LiteLLM](http://127.0.0.1:4000/ui/) as `admin` using `LITELLM_MASTER_KEY` from the generated private `.env`. Check Model Management, then Usage after spend is flushed. The screenshot is from a local run. The two dollar amounts are **synthetic prices per million tokens**, not provider charges.
 
-## Configuration
+![LiteLLM model management with the three local routes](docs/images/routes.png)
 
-### Adding / removing models
+## Architecture
 
-Edit `litellm-config.yaml`. Add a block under `model_list`, then restart:
-
-```bash
-docker compose restart litellm
+```mermaid
+flowchart LR
+  Client[CLI or workflow] -->|virtual key| Gateway[LiteLLM :4000]
+  Chat[Open WebUI :3000] -->|shared chat key| Gateway
+  Gateway --> DB[(PostgreSQL)]
+  Gateway --> Mock[Local HTTP fixtures]
+  Gateway -. opt in .-> Local[Ollama]
+  Gateway -. opt in .-> Paid[Hosted models]
+  Prom[Prometheus :9090] -->|scoped scrape| Gateway
+  Grafana[Grafana :3001] --> Prom
+  Gateway -. metadata .-> LF[Langfuse :3002]
+  Client -. workflow spans .-> LF
+  LF --> Stores[Worker, Postgres, ClickHouse, Valkey, MinIO]
 ```
 
-### Skipping a provider
+The gateway handles [virtual keys](https://docs.litellm.ai/docs/proxy/virtual_keys), routing and spend. Postgres keeps policy across restarts. `demo` and `demo-b` route to different fixtures. `demo-failover` returns a deliberate 503 upstream and [falls back](https://docs.litellm.ai/docs/proxy/reliability) to `demo`. No default route can silently switch to a paid model.
 
-Leave its key blank in `.env` (or set it to a placeholder). LiteLLM will skip models that fail auth. Fallback chains in `litellm-config.yaml` route around unavailable providers automatically.
+### Optional services
 
-### Disabling Ollama
+Run bootstrap first. [Compose profiles](https://docs.docker.com/compose/how-tos/profiles/) can be combined.
 
-Comment out the `ollama` service in `docker-compose.yml` and remove `llama3.1-local` references from `litellm-config.yaml`. Ollama is optional — it's only needed for local/offline fallback.
+| Command after setup | What to check |
+|---|---|
+| `docker compose --profile chat up -d --wait` | [Open WebUI](http://127.0.0.1:3000) uses a shared, demo-only key. Create the first admin immediately. Only use synthetic chats. |
+| `docker compose --profile observability up -d --wait` | [Prometheus targets](http://127.0.0.1:9090/targets), [Grafana](http://127.0.0.1:3001) as admin and [Langfuse](http://localhost:3002) as admin@example.org. Passwords are GRAFANA_ADMIN_PASSWORD and LANGFUSE_ADMIN_PASSWORD in .env. |
+| `./setup.sh --ollama && docker compose --profile local up -d --force-recreate litellm ollama` | Run `docker compose exec ollama ollama pull llama3.1` before using `llama3.1-local`. Allow disk and memory for the weights. |
+| `docker compose --profile '*' down` | Stop the stack and retain volumes. Keep .env and .local with them. |
 
-### GPU support for Ollama
+### Hosted routes and governance
 
-Uncomment the `deploy.resources` block in the `ollama` service in `docker-compose.yml` (requires NVIDIA Container Toolkit).
+**Paid opt-in.** Put only the required PLATFORM_*_KEY values in .env. Run `./setup.sh --live` and `docker compose up -d --force-recreate litellm`. Re-run both commands after catalog edits. Combine with `--ollama` to retain local models. Omit `--live` to render only unpaid routes again. Remove unused credentials from .env and recreate containers to withdraw them.
 
-## Virtual keys (per-user budgets)
+See [provider entries](providers/) for exact aliases and [CLI setup](CLI-SETUP.md) for Messages and Responses clients. Check availability and pricing against [OpenAI](https://developers.openai.com/api/docs/models/gpt-5.5), [Anthropic](https://platform.claude.com/docs/en/models/overview), [Gemini](https://ai.google.dev/gemini-api/docs/models) and [DeepSeek](https://api-docs.deepseek.com/quick_start/pricing/) before enabling them. Legacy Gemini 2.5 routes were retired here. `smart` shuffles between OpenAI and Anthropic when both are configured. Grant it only if both data destinations are approved.
 
-Virtual keys let you hand out scoped, budget-limited keys without exposing your master key.
+Issue separate keys per workload in Virtual Keys. Restrict models, set RPM and a small USD ceiling. Never give clients the master key. LiteLLM accounting can lag, miss prices or overshoot under concurrency. Reconcile invoices and enforce provider-side caps as well.
 
-**Via UI:** `http://localhost:4000/ui` → Virtual Keys → Create Key
+## Operations and boundaries
 
-**Via API:**
+- **Startup stalls** — inspect `docker compose ps` and `docker compose logs --tail 60 litellm db`. Check free memory, port 4000, image access and migrations. Use /health/readiness for DB readiness. Avoid sharing raw logs.
+- **401 or empty model picker** — rerun bootstrap after readiness, verify the key's allowed models and recreate chat. Bootstrap only creates missing local keys. If restoring a DB, restore matching keys, salts and passwords. Never regenerate an encryption salt against existing data.
+- **Upgrading the old PoC** — use a fresh clone and project name for this demo. Existing volumes may need database and ClickHouse migrations. Back up before any upgrade. Setup refuses incomplete secrets.
+- **Privacy** — use synthetic inputs. Prompt logging is disabled in callbacks and spend logs. Chat history, exception text, URLs and metric labels may still carry sensitive data. Never paste source secrets. Only loopback ports are published. Local users can still reach them.
+- **Before shared use** — isolate tenants and egress, require TLS, SSO and RBAC, close registration, move secrets to a vault, filter and expire telemetry, pin image digests, test restores and rehearse revocation. No HA, formal isolation guarantee or production SLO is claimed.
 
-```bash
-source .env
-curl -X POST http://localhost:4000/key/generate \
-  -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"models":["claude-sonnet-4.6","gpt-5.5"],"max_budget":5,"key_alias":"my-key"}'
-```
-
-The response contains `"key": "sk-..."` — use that wherever you'd use an OpenAI key.
-
-## Connecting AI coding tools
-
-### Claude Code
-
-```bash
-export ANTHROPIC_BASE_URL=http://localhost:4000
-export ANTHROPIC_AUTH_TOKEN=<virtual-key>
-export ANTHROPIC_MODEL=claude-sonnet-4.6
-export ANTHROPIC_SMALL_FAST_MODEL=claude-haiku
-claude
-```
-
-Unset to revert: `unset ANTHROPIC_BASE_URL ANTHROPIC_AUTH_TOKEN ANTHROPIC_MODEL ANTHROPIC_SMALL_FAST_MODEL`
-
-### Codex CLI
-
-Add to `~/.codex/config.toml`:
-
-```toml
-model = "gpt-5.5"
-model_provider = "litellm"
-
-[model_providers.litellm]
-name = "LiteLLM"
-base_url = "http://localhost:4000/v1"
-env_key = "LITELLM_API_KEY"
-wire_api = "responses"
-```
-
-```bash
-export LITELLM_API_KEY=<virtual-key>
-codex
-```
-
-### Any OpenAI-compatible client
-
-Point `base_url` at `http://localhost:4000/v1` and use any virtual key as the API key.
-
-## Monitoring spend
-
-- **Logs / usage:** `http://localhost:4000/ui` → Logs / Usage
-- Spend is tracked per virtual key. Open WebUI does **not** show USD costs — check LiteLLM UI.
-- A key stops working once it hits `max_budget`. Delete or regenerate via UI or API.
-
-## Useful commands
-
-```bash
-docker compose up -d          # start all services
-docker compose down           # stop (data volumes preserved)
-docker compose down -v        # stop and delete all data
-docker compose logs -f litellm  # tail LiteLLM logs
-docker exec -it ollama ollama pull llama3.1  # pull a local model
-```
+See [decisions](docs/adr/), [validation notes](PLAN.md) and [the open streaming proposal](https://github.com/alexdavliatov/litellm-poc/pull/1). Roadmap priorities are provider contract tests with explicit spend approval, retention enforcement and a matched pilot with quality guardrails.

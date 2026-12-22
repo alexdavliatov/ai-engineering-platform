@@ -3,7 +3,7 @@
 Local branch from main ef918ed. Each entry records implementation, verification and residual risk. No release or production certification implied.
 
 - [x] P0.1 Stabilize Compose, routing and bootstrap
-- [ ] P0.2 Publish the guide, CLI recipes and decisions
+- [x] P0.2 Publish the guide, CLI recipes and decisions
 - [ ] P1.3 Provision teams and constrained credentials
 - [ ] P1.4 Separate gateway telemetry from workflow outcomes
 - [ ] P1.5 Exercise policy and integration contracts in CI
@@ -18,3 +18,7 @@ Inspected both remote branches and open PR #1 (1e81072). It pins 1.91.0 for Gemi
 ### Phase 1
 
 Split chat, Ollama and monitoring from core. Generate private secrets once, mount a rendered catalog and use single-node ClickHouse without Keeper. Verified image manifests, Compose configuration, cold core startup under Podman, DB readiness, two completions and real 503 failover. Bootstrap twice succeeded. A route-limited key scraped metrics (200) and was denied model listing (403). No paid API was called. Full stack verification follows.
+
+### Phase 2
+
+Replaced both guides, recorded trade-offs and captured the running LiteLLM UI with synthetic routes. Verified local Markdown paths, admin sign-in and the quick-start client with a scoped key. Paid client compatibility still requires account-specific checks.
