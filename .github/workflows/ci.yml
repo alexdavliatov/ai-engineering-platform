@@ -30,6 +30,8 @@ jobs:
         run: |
           docker compose --profile observability up -d --wait --wait-timeout 360
           docker compose exec -T prometheus promtool check config /etc/prometheus/prometheus.yml
+          sed -i "s/^LANGFUSE_ENABLED=false/LANGFUSE_ENABLED=true/" .env
+          python3 scripts/workflow.py
           python3 scripts/check_observability.py
       - if: always()
         run: if test -f .env; then docker compose --profile '*' down -v; fi

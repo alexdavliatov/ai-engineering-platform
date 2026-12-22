@@ -1,0 +1,5 @@
+{
+  "id": "clamp",
+  "request": "Implement solve(x) for a progress indicator. Return an integer percentage clamped to 0 through 100 inclusive.",
+  "cases": [[-5,0],[0,0],[23,23],[100,100],[120,100]]
+}

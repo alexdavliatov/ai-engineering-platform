@@ -7,6 +7,56 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
 def answer(model, messages):
+    if messages[0].get("content", "").startswith("SDLC fixture:"):
+        payload = json.loads(messages[-1]["content"])
+        task = payload["id"]
+        stage = payload["stage"]
+        answers = {
+            "clamp": (
+                "Do we include both endpoints? Yes, zero and 100 are valid.",
+                "min(100, max(0, x))",
+                "min(100, x)",
+            ),
+            "absolute": ("What about zero? Return zero.", "abs(x)", "x"),
+            "batches": (
+                "Do partial groups count? Yes, round up.",
+                "(x + 9) // 10",
+                "x // 10",
+            ),
+        }
+        if task in answers:
+            clarification, correct, bug = answers[task]
+            body = bug if model == "fixture-b" and "specify" not in payload else correct
+            defect = (
+                payload.get("implement", {}).get("code", "").endswith("return " + bug)
+            )
+            return json.dumps(
+                {
+                    "clarify": {"resolution": clarification},
+                    "specify": {
+                        "contract": payload["request"]
+                        + " "
+                        + payload.get("clarify", {}).get("resolution", "")
+                    },
+                    "architecture": {
+                        "approved": True,
+                        "reason": "Pure integer function, no side effects.",
+                    },
+                    "plan": {
+                        "steps": [
+                            "Implement the integer formula",
+                            "Check boundary cases",
+                        ]
+                    },
+                    "implement": {"code": "def solve(x):\n    return " + body},
+                    "review": {
+                        "approved": not defect,
+                        "reason": "Boundary case missed"
+                        if defect
+                        else "Matches the fixture contract",
+                    },
+                }[stage]
+            )
     return "Synthetic response from " + model
 
 

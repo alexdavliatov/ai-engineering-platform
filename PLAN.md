@@ -7,7 +7,7 @@ Local branch from main ef918ed. Each entry records implementation, verification 
 - [x] P1.3 Provision teams and constrained credentials
 - [x] P1.4 Separate gateway telemetry from workflow outcomes
 - [x] P1.5 Exercise policy and integration contracts in CI
-- [ ] P2.6 Run a bounded, reviewed development task
+- [x] P2.6 Run a bounded, reviewed development task
 - [ ] P2.7 Compare strategies on versioned fixtures
 - [ ] P2.8 Publish the engineering playbook
 
@@ -34,3 +34,7 @@ Ran the full stack on an isolated Docker VM. Corrected the Langfuse health hostn
 ### Phase 5
 
 Five live tests passed, including a real fallback header and synthetic budget denial (HTTP 422). Checked Compose profiles and lint. Gitleaks found no leaks in the staged tree. Trivy reported no fixable critical issues for the local gateway image. Hosted Actions and other architectures remain unverified.
+
+### Phase 6
+
+Six role calls, isolated tests and an interactive decision form one workflow. All 10 tests passed including retry, limit and adverse review cases. Retrieved all eight observations from Langfuse and a workflow_passed sample from Prometheus. Unattended runs remained pending. The agents are deterministic fixtures and the arithmetic sandbox is deliberately narrow.
