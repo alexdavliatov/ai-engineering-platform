@@ -8,7 +8,18 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:
+      langfuse:
+        patterns: ["*langfuse*"]
+    ignore:
+      # Langfuse 4 needs a planned migration of its API and stored data.
+      - dependency-name: "*langfuse*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: docker
     directory: /postgres
     schedule:
       interval: weekly
+    ignore:
+      # A new PostgreSQL major cannot open the existing data directory.
+      - dependency-name: "*postgres*"
+        update-types: ["version-update:semver-major"]

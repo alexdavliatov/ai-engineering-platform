@@ -32,6 +32,7 @@ jobs:
           docker compose exec -T prometheus promtool check config /etc/prometheus/prometheus.yml
           sed -i "s/^LANGFUSE_ENABLED=false/LANGFUSE_ENABLED=true/" .env
           python3 scripts/workflow.py
+          python3 scripts/evaluate.py
           python3 scripts/check_observability.py
       - if: always()
         run: if test -f .env; then docker compose --profile '*' down -v; fi
@@ -42,16 +43,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Scan core images for fixable critical vulnerabilities
+      - name: Scan images for fixable critical vulnerabilities
         run: |
           ./setup.sh
           docker compose build --pull db
-          docker compose pull --ignore-buildable
-          docker compose config --images | sort -u > /tmp/core-images
-          test "$(wc -l < /tmp/core-images)" -eq 3
-          while read -r image; do
-            docker image save -o /tmp/core.tar "$image"
-            docker run --rm -v trivy-cache:/root/.cache/ -v /tmp/core.tar:/core.tar:ro \
-              aquasec/trivy:0.77.0 image --input /core.tar \
-              --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 1
-          done < /tmp/core-images
+          docker compose --profile observability pull --ignore-buildable
+          docker compose --profile observability config --images \
+            | grep -v langfuse-postgres | sort -u > /tmp/images
+          # Langfuse 3 has known findings fixed only in version 4. MinIO has no
+          # pinned release. Report both without blocking. Everything else must pass.
+          grep -E 'langfuse/|minio' /tmp/images > /tmp/reported
+          grep -vE 'langfuse/|minio' /tmp/images > /tmp/enforced
+          test "$(wc -l < /tmp/enforced)" -eq 7
+          scan() {
+            docker image save -o /tmp/image.tar "$1"
+            docker run --rm -v trivy-cache:/root/.cache/ -v /tmp/image.tar:/image.tar:ro \
+              aquasec/trivy:0.77.0 image --input /image.tar \
+              --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code "$2"
+          }
+          while read -r image; do scan "$image" 0 < /dev/null; done < /tmp/reported
+          while read -r image; do scan "$image" 1 < /dev/null; done < /tmp/enforced

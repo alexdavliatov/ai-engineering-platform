@@ -11,14 +11,14 @@ echo
 
 ## Claude Code
 
-Allow `claude-sonnet-4.6` and `claude-haiku`. The [gateway](https://code.claude.com/docs/en/llm-gateway) must serve /v1/messages and token counting. Clear competing provider credentials for this process. Map background requests too.
+Allow `claude-sonnet-5.5` and `claude-haiku`. The [gateway](https://code.claude.com/docs/en/llm-gateway) must serve /v1/messages and token counting. Clear competing provider credentials for this process. Map background requests too.
 
 ```bash
 env -u ANTHROPIC_API_KEY ANTHROPIC_BASE_URL=http://127.0.0.1:4000 \
-  ANTHROPIC_AUTH_TOKEN="$VIRTUAL_KEY" ANTHROPIC_MODEL=claude-sonnet-4.6 \
+  ANTHROPIC_AUTH_TOKEN="$VIRTUAL_KEY" ANTHROPIC_MODEL=claude-sonnet-5.5 \
   ANTHROPIC_DEFAULT_HAIKU_MODEL=claude-haiku \
-  ANTHROPIC_DEFAULT_SONNET_MODEL=claude-sonnet-4.6 \
-  ANTHROPIC_DEFAULT_OPUS_MODEL=claude-sonnet-4.6 claude
+  ANTHROPIC_DEFAULT_SONNET_MODEL=claude-sonnet-5.5 \
+  ANTHROPIC_DEFAULT_OPUS_MODEL=claude-sonnet-5.5 claude
 ```
 
 ## Codex CLI
