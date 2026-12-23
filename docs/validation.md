@@ -14,7 +14,7 @@ This page separates what has been exercised from what has not. The repository gr
 | Spend | A key with a small synthetic budget is blocked after it is spent. |
 | Key lifecycle | Rotation replaces a key and rejects the old one. A revoked key is not reissued when policy is reapplied. |
 | Workflow | Run limits, one retry, a rejected faulty candidate and a pending human decision. |
-| Telemetry | Both scrapes are up, dashboard panels return data and Langfuse stores a new generation. |
+| Telemetry | Both scrapes are up, dashboard panels return data, and Langfuse stores a new generation and all eight stages of a workflow run. |
 | Supply chain | Secret scan of the tracked tree. Fixable critical vulnerabilities fail the build for every core and monitoring image except Langfuse and MinIO, which are reported only. |
 
 Two dashboard panels are allowed to be empty in CI, because one needs a failed fallback and the other a person's approval.

@@ -8,6 +8,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from gateway import ROOT, STATE, call, settings
+from workflow import SCHEMAS
 
 config = settings()
 grafana = (config["GRAFANA_ADMIN_USER"], config["GRAFANA_ADMIN_PASSWORD"])
@@ -18,6 +19,9 @@ MAY_BE_EMPTY = {
     "Failed fallbacks per second",
     "Spend per approved passing task · includes failed attempts",
 }
+
+# Six model calls, then the isolated tests and the human decision.
+STAGES = {*SCHEMAS, "quality", "human approval"}
 
 
 def get(port, path, auth=None):
@@ -51,11 +55,33 @@ def generate_traffic():
         chat(config["WEBUI_GATEWAY_KEY"], "demo-failover")
     except HTTPError as error:
         error.close()
+        if error.code != 403:
+            raise
     else:
         raise RuntimeError("Chat key reached a model outside its allowlist")
 
 
+def latest_run():
+    runs = [json.loads(path.read_text()) for path in (STATE / "runs").glob("*.json")]
+    finished = [run for run in runs if run.get("decision") != "aborted"]
+    if not finished:
+        raise SystemExit("No finished workflow. Run python3 scripts/workflow.py first.")
+    return max(finished, key=lambda run: run["started"])["id"]
+
+
+def missing_stages(run):
+    try:
+        trace = get(3002, "/api/public/traces/" + run, langfuse)
+    except HTTPError as error:
+        error.close()
+        if error.code != 404:
+            raise
+        return STAGES
+    return STAGES - {step["name"] for step in trace["observations"]}
+
+
 def check():
+    run = latest_run()
     panels = []
     for path in (ROOT / "grafana/provisioning/dashboards").glob("*.json"):
         expected = json.loads(path.read_text())
@@ -84,6 +110,7 @@ def check():
         ]
         waiting = {
             "new Langfuse generation": not fresh,
+            f"all stages of workflow {run}": missing_stages(run),
             "both scrape targets": len(query('up{job=~"litellm|workflow"} == 1')) != 2,
         } | {
             f"panel '{title}'": not query(expr)
@@ -91,12 +118,16 @@ def check():
             if title not in MAY_BE_EMPTY
         }
         if not any(waiting.values()):
-            print(f"{len(panels)} panel queries, both scrapes and Langfuse checked")
+            print(
+                f"{len(panels)} panel queries, both scrapes and all "
+                f"{len(STAGES)} workflow stages in Langfuse checked"
+            )
             return
         time.sleep(3)
     missing = ", ".join(name for name, absent in waiting.items() if absent)
     raise RuntimeError(
-        f"No data for {missing}. Run workflow.py and evaluate.py before this check."
+        f"No data for {missing}. Set LANGFUSE_ENABLED=true, then run "
+        "workflow.py and evaluate.py before this check."
     )
 
 

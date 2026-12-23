@@ -45,7 +45,12 @@ class Run:
     def __init__(self, task, models):
         self.task = task
         self.models = models
-        self.key = (STATE / "keys/platform-team-workflow").read_text()
+        key = STATE / "keys/platform-team-workflow"
+        if not key.exists():
+            raise SystemExit(
+                "No workflow key. Run python3 scripts/teams.py apply first."
+            )
+        self.key = key.read_text()
         self.id = uuid.uuid4().hex
         self.events = [event("trace-create", id=self.id, name="engineering.workflow")]
         self.data = {
