@@ -17,7 +17,7 @@ def settings():
     )
 
 
-def call(path, body=None, *, key=None, headers=False):
+def call(path, body=None, *, key=None, headers=False, timeout=55):
     if key is None:
         key = settings()["LITELLM_MASTER_KEY"]
     req = Request(
@@ -25,6 +25,6 @@ def call(path, body=None, *, key=None, headers=False):
         None if body is None else json.dumps(body).encode(),
         headers={"Content-Type": "application/json", "Authorization": "Bearer " + key},
     )
-    with urlopen(req, timeout=55) as response:
+    with urlopen(req, timeout=timeout) as response:
         data = json.load(response)
         return (data, response.headers) if headers else data

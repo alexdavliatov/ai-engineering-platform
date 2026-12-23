@@ -1,7 +1,8 @@
-"""A small arithmetic task runner. No host eval, network, mounts or inherited keys."""
+"""Run candidate code in a disposable container without network, mounts or keys."""
 
 import ast
 import json
+import math
 import subprocess
 import uuid
 from functools import cache
@@ -77,8 +78,7 @@ def validate(source):
             raise TypeError("Expected integer literal")
 
 
-def test_code(source, cases):
-    validate(source)
+def run_container(harness, payload, *, cpu_seconds, wall_seconds):
     name = "fixture-" + uuid.uuid4().hex
     cmd = [
         "docker",
@@ -97,29 +97,35 @@ def test_code(source, cases):
         "--memory=64m",
         "--cpus=0.5",
         "--ulimit",
-        "cpu=2:3",
+        f"cpu={cpu_seconds}:{cpu_seconds + 1}",
         image(),
         "python",
         "-I",
         "-B",
         "-S",
         "-c",
-        HARNESS,
+        harness,
     ]
     try:
-        proc = subprocess.run(
+        return subprocess.run(
             cmd,
-            input=json.dumps([source, cases]),
+            input=json.dumps(payload),
             text=True,
             capture_output=True,
-            timeout=12,
-            check=True,
+            timeout=wall_seconds,
+            check=False,
         )
     except subprocess.TimeoutExpired:
         subprocess.run(
             ["docker", "rm", "-f", name], timeout=10, capture_output=True, check=False
         )
         raise
+
+
+def test_code(source, cases):
+    validate(source)
+    proc = run_container(HARNESS, [source, cases], cpu_seconds=2, wall_seconds=12)
+    proc.check_returncode()
     results = json.loads(proc.stdout)
     if (
         not cases
@@ -128,3 +134,84 @@ def test_code(source, cases):
     ):
         raise ValueError("Invalid test response")
     return results
+
+
+# Runs ordinary Python. Expected values never enter the container, so a candidate
+# cannot read them. Results are compared on the host.
+PYTHON_HARNESS = """
+import io, json, os, signal, sys, types
+channel, sys.stdout = sys.stdout, io.StringIO()
+source, function, calls = json.load(sys.stdin)
+class Expired(BaseException): pass
+def expire(*_): raise Expired
+signal.signal(signal.SIGALRM, expire)
+def attempt(action):
+    signal.alarm(2)
+    try:
+        value = action()
+        json.dumps(value)
+        return {"value": value}
+    except BaseException as error:
+        return {"raises": [c.__name__ for c in type(error).__mro__]}
+    finally:
+        signal.alarm(0)
+module = types.ModuleType("solution")
+sys.modules["solution"] = module
+def load():
+    exec(compile(source, "solution.py", "exec"), module.__dict__)
+    getattr(module, function)
+results = [attempt(load)]
+if "value" in results[0]:
+    results = [attempt(lambda: getattr(module, function)(*args)) for args in calls]
+else:
+    results = results * len(calls)
+channel.write(json.dumps(results))
+channel.flush()
+os._exit(0)
+"""
+
+
+def same(actual, expected):
+    if isinstance(expected, bool) or isinstance(actual, bool):
+        return actual is expected
+    if isinstance(expected, (int, float)) and isinstance(actual, (int, float)):
+        return math.isclose(actual, expected, rel_tol=1e-9, abs_tol=1e-9)
+    if type(actual) is not type(expected):
+        return False
+    if isinstance(expected, list):
+        return len(actual) == len(expected) and all(map(same, actual, expected))
+    if isinstance(expected, dict):
+        return actual.keys() == expected.keys() and all(
+            same(actual[k], expected[k]) for k in expected
+        )
+    return actual == expected
+
+
+def run_python(source, function, cases):
+    """Return one outcome per case. A crash or a hang fails the candidate."""
+    crashed = [{"passed": False, "raises": ["Crash"]} for _ in cases]
+    try:
+        proc = run_container(
+            PYTHON_HARNESS,
+            [source, function, [case["args"] for case in cases]],
+            cpu_seconds=15,
+            wall_seconds=60,
+        )
+    except subprocess.TimeoutExpired:
+        return crashed
+    if proc.returncode in {125, 126, 127}:
+        raise RuntimeError("Sandbox did not start: " + proc.stderr[-300:])
+    try:
+        outcomes = json.loads(proc.stdout)
+    except ValueError:
+        return crashed
+    if len(outcomes) != len(cases):
+        return crashed
+    for outcome, case in zip(outcomes, cases, strict=True):
+        if "raises" in case:
+            outcome["passed"] = case["raises"] in outcome.get("raises", [])
+        else:
+            outcome["passed"] = "value" in outcome and same(
+                outcome["value"], case["expected"]
+            )
+    return outcomes
