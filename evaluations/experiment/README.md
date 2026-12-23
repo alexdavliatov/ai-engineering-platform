@@ -34,7 +34,10 @@ A strategy counts as better only if its interval against *direct + tests* exclud
 
 ## Pilot
 
-Four tasks, one of each type, run once. If *direct* solves almost everything with both models, the tasks are too easy to show a difference and will be replaced. The token limit may also change. Prompts will not. Pilot trials are not part of the results.
+1. **Difficulty.** Every task once with *direct* only, on both models. If almost everything is solved, the tasks are too easy to show a difference and will be replaced before more is spent.
+2. **All strategies.** Four tasks, one of each type, run once. This measures the real cost per call and checks the token limit.
+
+The token limit may change after the pilot. Prompts will not. Pilot trials are not part of the results. The difficulty step was added after the task set arrived and before any paid call.
 
 ## Limits
 

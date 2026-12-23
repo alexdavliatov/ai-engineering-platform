@@ -413,7 +413,9 @@ def run_trial(client, prompts, task, model, strategy, rep):
     }
 
 
-def execute(tasks, models, reps, folder, client, workers=4):
+def execute(
+    tasks, models, reps, folder, client, workers=4, strategies=tuple(STRATEGIES)
+):
     prompts = tomllib.loads(PROMPTS.read_text())
     stamp = folder / "fingerprint"
     current = fingerprint(tasks, prompts)
@@ -424,7 +426,7 @@ def execute(tasks, models, reps, folder, client, workers=4):
     jobs = [
         (task, model, strategy, rep)
         for task, model, strategy, rep in product(
-            tasks, models, STRATEGIES, range(1, reps + 1)
+            tasks, models, strategies, range(1, reps + 1)
         )
         if f"{task['id']}/{model}/{strategy}/{rep}" not in done
     ]
@@ -590,6 +592,7 @@ def main():
     parser.add_argument("--tasks", type=Path, default=HOME / "tasks.json")
     parser.add_argument("--only", nargs="+", help="task ids for a pilot")
     parser.add_argument("--models", nargs="+", default=MODELS)
+    parser.add_argument("--strategies", nargs="+", choices=STRATEGIES)
     parser.add_argument("--reps", type=int, default=3)
     parser.add_argument("--budget", type=float, help="USD ceiling, required to spend")
     parser.add_argument("--workers", type=int, default=4)
@@ -618,7 +621,15 @@ def main():
         ledger = Ledger(args.out, args.budget)
         key = (HOME / "key").read_text()
         client = Client(key, catalog(args.models), ledger)
-        execute(tasks, args.models, args.reps, args.out, client, args.workers)
+        execute(
+            tasks,
+            args.models,
+            args.reps,
+            args.out,
+            client,
+            args.workers,
+            args.strategies or tuple(STRATEGIES),
+        )
 
 
 if __name__ == "__main__":
