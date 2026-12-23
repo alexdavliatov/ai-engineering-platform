@@ -3,6 +3,7 @@
 import json
 import tempfile
 import unittest
+import uuid
 from pathlib import Path
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -10,26 +11,26 @@ from urllib.error import HTTPError
 import teams
 from gateway import call
 
-ALIAS = "selftest-team-rotation"
-POLICY = {
-    "selftest": {
-        "name": "Self-test",
-        "models": ["demo"],
-        "budget": 1,
-        "rpm": 10,
-        "individual": "dev00",
-        "use_case": "rotation",
-    }
+TEAM = {
+    "name": "Self-test",
+    "models": ["demo"],
+    "budget": 1,
+    "rpm": 10,
+    "individual": "dev00",
+    "use_case": "rotation",
 }
 
 
 class Lifecycle(unittest.TestCase):
     def setUp(self):
+        # A unique name keeps cleanup away from any team this test did not create.
+        self.slug = "selftest_" + uuid.uuid4().hex
+        self.alias = self.slug + "-team-rotation"
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.keys = Path(folder.name) / "keys"
         policy = Path(folder.name) / "teams.json"
-        policy.write_text(json.dumps(POLICY))
+        policy.write_text(json.dumps({self.slug: TEAM}))
         for name, value in (("KEYS", self.keys), ("POLICY", policy)):
             patcher = patch.object(teams, name, value)
             patcher.start()
@@ -41,7 +42,7 @@ class Lifecycle(unittest.TestCase):
         ids = [
             t["team_id"]
             for t in call("/team/list")
-            if t["team_alias"] == "reference-selftest"
+            if t["team_alias"] == "reference-" + self.slug
         ]
         if ids:
             call("/team/delete", {"team_ids": ids})
@@ -51,7 +52,7 @@ class Lifecycle(unittest.TestCase):
             teams.main()
 
     def key(self):
-        return (self.keys / ALIAS).read_text()
+        return (self.keys / self.alias).read_text()
 
     def assert_rejected(self, key):
         with self.assertRaises(HTTPError) as error:
@@ -61,17 +62,17 @@ class Lifecycle(unittest.TestCase):
 
     def test_rotate_replaces_key(self):
         old = self.key()
-        self.run_cli("rotate", ALIAS)
+        self.run_cli("rotate", self.alias)
         self.assertNotEqual(self.key(), old)
         call("/v1/models", key=self.key())
         self.assert_rejected(old)
 
     def test_revoke_survives_reapply(self):
         old = self.key()
-        self.run_cli("revoke", ALIAS)
+        self.run_cli("revoke", self.alias)
         self.assert_rejected(old)
         self.run_cli("apply")
-        self.assertFalse((self.keys / ALIAS).exists())
+        self.assertFalse((self.keys / self.alias).exists())
 
     def test_unknown_alias(self):
         with patch("sys.stderr"), self.assertRaises(SystemExit) as error:
