@@ -1,0 +1,141 @@
+# Frozen before the task set was seen. Any edit changes the run fingerprint.
+# $task is the same block for every strategy: request, current code and open examples.
+
+system = """
+You are a senior Python engineer working on a production codebase.
+Use Python 3.12 and the standard library only. No network, files, clock or randomness.
+"""
+
+code_format = """
+Reply with the complete module in a single ```python code block. Keep the function name \
+and signature from the task. Do not include tests or example calls.
+"""
+
+[stages]
+direct = """
+$task
+
+Implement the function.
+$code_format"""
+
+fix_examples = """
+$task
+
+This is the current implementation.
+
+```python
+$code
+```
+
+It does not satisfy the open examples.
+
+$failures
+
+Correct the implementation.
+$code_format"""
+
+specify = """
+$task
+
+Write a short specification for this function before anyone implements it. Cover inputs, \
+outputs, rules, boundary cases and errors. Resolve anything unclear from the request and \
+the examples, and say how you resolved it. Do not write code."""
+
+implement_spec = """
+$task
+
+## Specification
+$specify
+
+Implement the function according to the task and the specification. If they conflict, the \
+task wins.
+$code_format"""
+
+clarify = """
+$task
+
+You are the analyst. List the points where two engineers could read this task differently. \
+Answer each one from the request and the examples. Do not write code."""
+
+specify_multi = """
+$task
+
+## Clarifications
+$clarify
+
+You are the specification author. Write a short specification for this function. Cover \
+inputs, outputs, rules, boundary cases and errors. Do not write code."""
+
+architecture = """
+$task
+
+## Specification
+$specify_multi
+
+You are the architect. Choose the data structures and the overall approach. Name the \
+risks in this design and how to avoid them. Keep it as small as the task allows. Do not \
+write the implementation."""
+
+plan = """
+$task
+
+## Specification
+$specify_multi
+
+## Design
+$architecture
+
+You are the planner. Write an ordered implementation plan and the boundary cases the \
+implementer must check. Do not write code."""
+
+implement_multi = """
+$task
+
+## Specification
+$specify_multi
+
+## Design
+$architecture
+
+## Plan
+$plan
+
+You are the implementer. Implement the function. If anything conflicts with the task, the \
+task wins.
+$code_format"""
+
+review = """
+$task
+
+## Specification
+$specify_multi
+
+## Candidate
+```python
+$code
+```
+
+You are an independent reviewer. You did not write this code. Trace it against the task, \
+the examples and the boundary cases. Reject it only for a defect that produces a wrong \
+result, and describe the input that shows it. Do not reject for style.
+
+End your reply with one line: VERDICT: APPROVE or VERDICT: REJECT"""
+
+fix_review = """
+$task
+
+## Specification
+$specify_multi
+
+This is the current implementation.
+
+```python
+$code
+```
+
+An independent reviewer rejected it.
+
+$review
+
+Correct the real defects. Ignore a finding that contradicts the task.
+$code_format"""

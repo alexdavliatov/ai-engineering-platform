@@ -7,3 +7,5 @@ The dataset combines [progress clamping](../examples/task.json) with [absolute v
 Correctness requires every test to pass. Test pass rate counts individual cases. Agreement checks the review decision against all tests. Rework is a failed review or test requiring follow-up. Every passing change still needs a human decision outside the evaluation. The trial clock includes model calls and container startup through tests, excluding trace upload. Cost includes all reserved calls, even malformed attempts.
 
 This is a deterministic contract test with seeded mistakes. It cannot establish model rankings, causal effects, review depth or actual intervention time. For a real comparison, freeze prompts and versions, randomize order, repeat trials, separate warm-up costs, add unseen tasks and have blinded reviewers classify severity and time spent correcting each candidate. Compare like-for-like strategies before attributing an effect to any single step.
+
+The [real-model experiment](experiment/) follows that design. It has not been run yet.
