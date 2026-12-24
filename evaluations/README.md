@@ -8,4 +8,4 @@ Correctness requires every test to pass. Test pass rate counts individual cases.
 
 This is a deterministic contract test with seeded mistakes. It cannot establish model rankings, causal effects, review depth or actual intervention time. For a real comparison, freeze prompts and versions, randomize order, repeat trials, separate warm-up costs, add unseen tasks and have blinded reviewers classify severity and time spent correcting each candidate. Compare like-for-like strategies before attributing an effect to any single step.
 
-The [real-model experiment](experiment/) follows that design. It has not been run yet.
+The [real-model experiment](experiment/) follows that design. Only its difficulty check has run so far.

@@ -2,6 +2,8 @@ services:
   litellm:
     image: ghcr.io/berriai/litellm:v1.114.2
     restart: unless-stopped
+    extra_hosts:
+    - host.docker.internal:host-gateway
     ports:
     - 127.0.0.1:4000:4000
     volumes:
@@ -19,6 +21,7 @@ services:
       PLATFORM_ANTHROPIC_KEY: ${PLATFORM_ANTHROPIC_KEY:-}
       PLATFORM_GEMINI_KEY: ${PLATFORM_GEMINI_KEY:-}
       PLATFORM_DEEPSEEK_KEY: ${PLATFORM_DEEPSEEK_KEY:-}
+      PLATFORM_OLLAMA_URL: ${PLATFORM_OLLAMA_URL:-http://ollama:11434}
       LITELLM_LOCAL_MODEL_COST_MAP: 'True'
       LITELLM_TELEMETRY: 'False'
     command:

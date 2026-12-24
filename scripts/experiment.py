@@ -1,7 +1,7 @@
 """Compare ways of using a real model on the same tasks. Paid routes cost money.
 
 check   validate a task file without calling a model
-key     create a gateway key with a hard budget
+key     create or update a gateway key with a hard budget
 run     execute or resume trials, stopping before the budget is exceeded
 report  summarize recorded trials
 """
@@ -29,9 +29,11 @@ from sandbox import run_python
 
 HOME = STATE / "experiment"
 PROMPTS = ROOT / "evaluations/experiment/prompts.toml"
-MODELS = ("claude-haiku", "claude-sonnet-5.5")
+MODELS = ("claude-haiku",)
+LOCAL = ("qwen-coder-3b-local", "qwen-coder-7b-local", "qwen-coder-14b-local")
 TYPES = ("clear", "ambiguous", "bugfix", "stateful")
 MAX_TOKENS = 16_000
+LOCAL_MAX_TOKENS = 4_096
 EFFORT = "medium"
 SEED = 20261223
 ATTEMPTS = 4
@@ -171,7 +173,7 @@ class Ledger:
 
     def reserve(self, amount):
         with self.lock:
-            if self.spent + self.reserved + amount > self.budget:
+            if amount and self.spent + self.reserved + amount > self.budget:
                 raise BudgetReached
             self.reserved += amount
 
@@ -193,6 +195,10 @@ def append_row(path, row):
         file.write(json.dumps(row) + "\n")
 
 
+def is_local(model):
+    return model.endswith("-local")
+
+
 def catalog(models):
     prices = {}
     for entry in call("/model/info")["data"]:
@@ -202,7 +208,7 @@ def catalog(models):
             info.get("output_cost_per_token") or 0,
         )
     for model in models:
-        if not all(prices.get(model, (0, 0))):
+        if model not in prices or not (is_local(model) or all(prices[model])):
             raise SystemExit(f"{model} is not routed or has no price. Enable it first.")
     return prices
 
@@ -214,13 +220,14 @@ class Client:
         self.ledger = ledger
 
     def ask(self, trial, stage, model, messages):
-        body = {"model": model, "messages": messages, "max_tokens": MAX_TOKENS}
+        limit = LOCAL_MAX_TOKENS if is_local(model) else MAX_TOKENS
+        body = {"model": model, "messages": messages, "max_tokens": limit}
         if model.startswith("claude"):
             body["reasoning_effort"] = EFFORT
         price_in, price_out = self.prices[model]
         size = sum(len(m["content"]) for m in messages)
         # Two characters per token overstates the prompt, so the reserve is an upper bound.
-        reserve = size / 2 * price_in + MAX_TOKENS * price_out
+        reserve = size / 2 * price_in + limit * price_out
         for attempt in range(1, ATTEMPTS + 1):
             self.ledger.reserve(reserve)
             row = {"trial": trial, "stage": stage, "model": model, "attempt": attempt}
@@ -231,7 +238,7 @@ class Client:
                     body,
                     key=self.key,
                     headers=True,
-                    timeout=320,
+                    timeout=620 if is_local(model) else 320,
                 )
             except HTTPError as error:
                 with error:
@@ -278,7 +285,9 @@ class Client:
 
 
 def extract_code(text, function):
-    blocks = re.findall(r"```(?:python|py)?[ \t]*\n(.*?)```", text, re.DOTALL)
+    blocks = re.findall(
+        r"```(?:python3?|py)?[ \t]*\n(.*?)```", text, re.DOTALL | re.IGNORECASE
+    )
     named = [b for b in blocks if re.search(rf"^def {function}\b", b, re.MULTILINE)]
     return (named or blocks or [None])[-1]
 
@@ -381,6 +390,7 @@ def fingerprint(tasks, prompts):
         "tasks": tasks,
         "prompts": prompts,
         "max_tokens": MAX_TOKENS,
+        "local_max_tokens": LOCAL_MAX_TOKENS,
         "effort": EFFORT,
     }
     text = json.dumps(settings, sort_keys=True)
@@ -506,11 +516,10 @@ def report(rows):
     for model in sorted({row["model"] for row in rows}):
         own = [row for row in rows if row["model"] == model]
         by = {s: [r for r in own if r["strategy"] == s] for s in STRATEGIES}
+        by = {s: group for s, group in by.items() if group}
         parts.append(f"## {model}")
         lines = []
         for strategy, group in by.items():
-            if not group:
-                continue
             solved = sum(r["solved"] for r in group)
             cost = sum(r["cost"] for r in group)
             lines.append(
@@ -519,13 +528,16 @@ def report(rows):
                     share(solved, len(group)),
                     f"${cost / len(group):.5f}",
                     f"${cost / solved:.5f}" if solved else "—",
+                    f"{sum(r['seconds'] for r in group) / solved:.0f}"
+                    if solved
+                    else "—",
                     f"{median(r['seconds'] for r in group):.1f}",
                     f"{mean(r['calls'] for r in group):.1f}",
                     sum(r["truncated"] for r in group),
                 ]
             )
         header = ["Strategy", "Solved", "Cost per trial", "Cost per solved task"]
-        header += ["Median model seconds", "Calls", "Truncated"]
+        header += ["Seconds per solved task", "Median seconds", "Calls", "Truncated"]
         parts.append(table(header, lines))
 
         lines = []
@@ -540,7 +552,8 @@ def report(rows):
                 middle, low, high = (f"{100 * value:+.0f}" for value in gap)
                 lines.append([f"{left} vs {right}", middle, f"{low} to {high}"])
         header = ["Comparison", "Solved, points", "95% interval by task"]
-        parts.append(table(header, lines))
+        if lines:
+            parts.append(table(header, lines))
 
         lines = []
         for kind in TYPES:
@@ -549,9 +562,9 @@ def report(rows):
                 lines.append(
                     [kind] + [share(sum(r["solved"] for r in c), len(c)) for c in cells]
                 )
-        parts.append(table(["Task type", *STRATEGIES], lines))
+        parts.append(table(["Task type", *by], lines))
 
-        for strategy in ("direct + tests", "multi-agent"):
+        for strategy in [s for s in ("direct + tests", "multi-agent") if s in by]:
             accepted = [r for r in by[strategy] if r["accepted"]]
             wrong = share(sum(not r["solved"] for r in accepted), len(accepted))
             parts.append(f"{strategy} accepted a wrong result: {wrong}.")
@@ -560,10 +573,11 @@ def report(rows):
         right = [v for v in reviews if v["correct"]]
         missed = share(sum(bool(v["approved"]) for v in wrong), len(wrong))
         blocked = share(sum(not v["approved"] for v in right), len(right))
-        parts.append(
-            f"Reviewer approved wrong code: {missed}. "
-            f"Reviewer did not approve correct code: {blocked}."
-        )
+        if reviews:
+            parts.append(
+                f"Reviewer approved wrong code: {missed}. "
+                f"Reviewer did not approve correct code: {blocked}."
+            )
     return "\n\n".join(parts) + "\n"
 
 
@@ -572,15 +586,16 @@ def report(rows):
 
 def create_key(budget):
     path = HOME / "key"
-    if path.exists():
-        raise SystemExit(f"{path} exists. Revoke that key before creating another.")
     params = {
         "key_alias": "model-experiment",
-        "models": list(MODELS),
+        "models": [*MODELS, *LOCAL],
         "max_budget": budget,
         "allowed_routes": ["/v1/chat/completions"],
     }
-    path.write_text(call("/key/generate", params)["key"])
+    if path.exists():
+        call("/key/update", params | {"key": path.read_text()})
+    else:
+        path.write_text(call("/key/generate", params)["key"])
     print(f"Key saved to {path.relative_to(ROOT)} with a ${budget:.2f} budget.")
 
 
@@ -595,12 +610,14 @@ def main():
     parser.add_argument("--strategies", nargs="+", choices=STRATEGIES)
     parser.add_argument("--reps", type=int, default=3)
     parser.add_argument("--budget", type=float, help="USD ceiling, required to spend")
-    parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--workers", type=int, help="default 4, or 1 for local models")
     parser.add_argument("--out", type=Path, default=HOME / "main")
     args = parser.parse_args()
     os.umask(0o077)
     HOME.mkdir(parents=True, exist_ok=True)
-    if args.action in {"key", "run"} and not (args.budget and args.budget > 0):
+    local = [is_local(model) for model in args.models]
+    free = args.action == "run" and all(local)
+    if args.action in {"key", "run"} and not free and not (args.budget or 0) > 0:
         parser.error("--budget is required")
     if args.action == "key":
         return create_key(args.budget)
@@ -618,7 +635,7 @@ def main():
     check(tasks)
     if args.action == "run":
         args.out.mkdir(parents=True, exist_ok=True)
-        ledger = Ledger(args.out, args.budget)
+        ledger = Ledger(args.out, args.budget or 0)
         key = (HOME / "key").read_text()
         client = Client(key, catalog(args.models), ledger)
         execute(
@@ -627,7 +644,7 @@ def main():
             args.reps,
             args.out,
             client,
-            args.workers,
+            args.workers or (1 if any(local) else 4),
             args.strategies or tuple(STRATEGIES),
         )
 

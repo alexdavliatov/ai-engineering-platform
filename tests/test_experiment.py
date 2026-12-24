@@ -226,6 +226,21 @@ class Runs(unittest.TestCase):
         self.assertGreater(client.ledger.spent, 4 * 16_000 * 5e-7)
         self.assertAlmostEqual(client.ledger.reserved, 0)
 
+    def test_local_models_are_free_and_bounded(self):
+        local = "qwen-coder-7b-local"
+        ledger = Ledger(self.folder, 0)
+        client = Client("key", {local: (0, 0)}, ledger)
+        with patch("experiment.call", return_value=reply("ok")) as call:
+            row = client.ask("t", "direct", local, [{"role": "user", "content": "x"}])
+        self.assertEqual(row["cost"], 0)
+        self.assertEqual(call.call_args.args[1]["max_tokens"], 4096)
+        self.assertNotIn("reasoning_effort", call.call_args.args[1])
+        entry = {"model_name": local, "model_info": {}}
+        with patch("experiment.call", return_value={"data": [entry]}):
+            self.assertEqual(experiment.catalog([local]), {local: (0, 0)})
+            with self.assertRaises(SystemExit):
+                experiment.catalog(["claude-haiku"])
+
     def test_rejections_stop_the_run(self):
         self.assertIsInstance(self.ask(self.error(400, b"bad"))[2], SystemExit)
         spent = self.error(400, b"Budget has been exceeded")

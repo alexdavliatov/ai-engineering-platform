@@ -1,4 +1,22 @@
   - model_name: llama3.1-local
     litellm_params:
       model: ollama/llama3.1
-      api_base: http://ollama:11434
+      api_base: os.environ/PLATFORM_OLLAMA_URL
+  - model_name: qwen-coder-3b-local
+    litellm_params:
+      model: ollama_chat/qwen2.5-coder:3b
+      api_base: os.environ/PLATFORM_OLLAMA_URL
+      num_ctx: 20480
+      timeout: 600
+  - model_name: qwen-coder-7b-local
+    litellm_params:
+      model: ollama_chat/qwen2.5-coder:7b
+      api_base: os.environ/PLATFORM_OLLAMA_URL
+      num_ctx: 20480
+      timeout: 600
+  - model_name: qwen-coder-14b-local
+    litellm_params:
+      model: ollama_chat/qwen2.5-coder:14b
+      api_base: os.environ/PLATFORM_OLLAMA_URL
+      num_ctx: 20480
+      timeout: 600
