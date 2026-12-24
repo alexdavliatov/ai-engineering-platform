@@ -19,7 +19,7 @@ For small Python changes, when do a written specification and separate agent rol
 
 - **Models.** Claude Haiku 5.5 through the gateway, once with medium effort and once with thinking turned off. Up to 16,000 output tokens per call.
 - **Tasks.** Twelve functions, three each of clear, ambiguous, bugfix and stateful. A separate agent writes them, together with hidden tests, a reference solution and a plausible wrong solution. The person running the experiment reviews them.
-- **Trials.** Three repeats of every combination, 288 in total, in a shuffled order.
+- **Trials.** Five repeats of every combination, 480 in total, in a shuffled order.
 - **Prompts.** [Every prompt](prompts.toml) is fixed. Each run stores a fingerprint of tasks, prompts and settings, and refuses to mix versions.
 - **Grading.** Code runs in a container without network, mounts or credentials. A task is solved only when every open example and hidden test passes. Expected results never enter the container or a prompt.
 
@@ -45,11 +45,13 @@ All 24 solutions also matched the references on extra random inputs. With nothin
 
 **Local model.** The next plan paired Haiku with a weaker local model, to leave room for improvement. Qwen2.5 Coder 7B solved 0/12 with *direct*, passing 46 of 180 hidden tests. The 14B version did not finish its first reply within 10 minutes on the available laptop, so local models were dropped.
 
-**Thinking on and off.** The experiment now uses one model in two modes. With thinking, one request was enough, so that mode shows what the extra steps cost and whether they break correct solutions. Without thinking there may be room to improve. That is checked first, with *direct* only and one trial per task:
+**Thinking on and off.** The experiment now uses one model in two modes. With thinking, one request was enough, so that mode shows what the extra steps cost and whether they break correct solutions. Without thinking there may be room to improve. That was checked first, with *direct* only and one trial per task, under a rule set in advance:
 
 - **3 to 9 solved.** Run everything.
 - **More than 9.** Stop. One request without thinking is already enough for these tasks.
 - **Fewer than 3.** Use low effort in place of no thinking, under the same rule.
+
+Haiku without thinking solved 9/12 at $0.0008 per task, so everything runs. This is the upper edge of the range, which leaves little room to improve. Repeats were raised from three to five for that reason, before the main run.
 
 These trials are not part of the results, and *direct* is run again in the main run.
 

@@ -609,7 +609,7 @@ def main():
     parser.add_argument("--only", nargs="+", help="task ids for a pilot")
     parser.add_argument("--models", nargs="+", choices=MODELS, default=list(MODELS))
     parser.add_argument("--strategies", nargs="+", choices=STRATEGIES)
-    parser.add_argument("--reps", type=int, default=3)
+    parser.add_argument("--reps", type=int, default=5)
     parser.add_argument("--budget", type=float, help="USD ceiling, required to spend")
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--out", type=Path, default=HOME / "main")
