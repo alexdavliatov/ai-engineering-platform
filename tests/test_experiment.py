@@ -190,7 +190,7 @@ class Runs(unittest.TestCase):
 
     def test_changed_settings_need_a_new_folder(self):
         self.run_all(Scripted(self.folder, {}))
-        with patch("experiment.EFFORT", "high"), self.assertRaises(SystemExit):
+        with patch("experiment.MAX_TOKENS", 8000), self.assertRaises(SystemExit):
             self.run_all(Scripted(self.folder, {}))
 
     def test_budget_stops_before_the_call(self):
@@ -230,27 +230,16 @@ class Runs(unittest.TestCase):
         self.assertGreater(client.ledger.spent, 4 * 16_000 * 5e-7)
         self.assertAlmostEqual(client.ledger.reserved, 0)
 
-    def test_local_models_are_free_and_bounded(self):
-        local = "qwen-coder-7b-local"
-        ledger = Ledger(self.folder, 0)
-        client = Client("key", {local: (0, 0)}, ledger)
+    def test_variants_share_a_route(self):
+        client = Client("key", PRICES, Ledger(self.folder, 1.0))
+        messages = [{"role": "user", "content": "x"}]
         with patch("experiment.call", return_value=reply("ok")) as call:
-            row = client.ask("t", "direct", local, [{"role": "user", "content": "x"}])
-        self.assertEqual(row["cost"], 0)
-        self.assertEqual(call.call_args.args[1]["max_tokens"], 4096)
-        self.assertNotIn("reasoning_effort", call.call_args.args[1])
-        slow = HTTPError("http://localhost", 408, "", {}, io.BytesIO(b"Timeout"))
-        with (
-            patch("experiment.call", side_effect=slow) as call,
-            self.assertRaises(TrialAborted),
-        ):
-            client.ask("t", "direct", local, [{"role": "user", "content": "x"}])
-        self.assertEqual(call.call_count, 1)
-        entry = {"model_name": local, "model_info": {}}
-        with patch("experiment.call", return_value={"data": [entry]}):
-            self.assertEqual(experiment.catalog([local]), {local: (0, 0)})
-            with self.assertRaises(SystemExit):
-                experiment.catalog(["claude-haiku"])
+            row = client.ask("t", "direct", "claude-haiku-no-thinking", messages)
+        body = call.call_args.args[1]
+        self.assertEqual(body["model"], "claude-haiku")
+        self.assertEqual(body["reasoning_effort"], "none")
+        self.assertEqual(row["model"], "claude-haiku-no-thinking")
+        self.assertAlmostEqual(row["cost"], 0.0011)
 
     def test_rejections_stop_the_run(self):
         self.assertIsInstance(self.ask(self.error(400, b"bad"))[2], SystemExit)

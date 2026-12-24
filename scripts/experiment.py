@@ -29,12 +29,13 @@ from sandbox import run_python
 
 HOME = STATE / "experiment"
 PROMPTS = ROOT / "evaluations/experiment/prompts.toml"
-MODELS = ("claude-haiku",)
-LOCAL = ("qwen-coder-3b-local", "qwen-coder-7b-local", "qwen-coder-14b-local")
+# Label in the results: gateway route and reasoning effort.
+MODELS = {
+    "claude-haiku": ("claude-haiku", "medium"),
+    "claude-haiku-no-thinking": ("claude-haiku", "none"),
+}
 TYPES = ("clear", "ambiguous", "bugfix", "stateful")
 MAX_TOKENS = 16_000
-LOCAL_MAX_TOKENS = 4_096
-EFFORT = "medium"
 SEED = 20261223
 ATTEMPTS = 4
 
@@ -173,7 +174,7 @@ class Ledger:
 
     def reserve(self, amount):
         with self.lock:
-            if amount and self.spent + self.reserved + amount > self.budget:
+            if self.spent + self.reserved + amount > self.budget:
                 raise BudgetReached
             self.reserved += amount
 
@@ -195,10 +196,6 @@ def append_row(path, row):
         file.write(json.dumps(row) + "\n")
 
 
-def is_local(model):
-    return model.endswith("-local")
-
-
 def catalog(models):
     prices = {}
     for entry in call("/model/info")["data"]:
@@ -207,9 +204,9 @@ def catalog(models):
             info.get("input_cost_per_token") or 0,
             info.get("output_cost_per_token") or 0,
         )
-    for model in models:
-        if model not in prices or not (is_local(model) or all(prices[model])):
-            raise SystemExit(f"{model} is not routed or has no price. Enable it first.")
+    for route in {MODELS[model][0] for model in models}:
+        if not all(prices.get(route, (0, 0))):
+            raise SystemExit(f"{route} is not routed or has no price. Enable it first.")
     return prices
 
 
@@ -220,14 +217,17 @@ class Client:
         self.ledger = ledger
 
     def ask(self, trial, stage, model, messages):
-        limit = LOCAL_MAX_TOKENS if is_local(model) else MAX_TOKENS
-        body = {"model": model, "messages": messages, "max_tokens": limit}
-        if model.startswith("claude"):
-            body["reasoning_effort"] = EFFORT
-        price_in, price_out = self.prices[model]
+        route, effort = MODELS[model]
+        body = {
+            "model": route,
+            "messages": messages,
+            "max_tokens": MAX_TOKENS,
+            "reasoning_effort": effort,
+        }
+        price_in, price_out = self.prices[route]
         size = sum(len(m["content"]) for m in messages)
         # Two characters per token overstates the prompt, so the reserve is an upper bound.
-        reserve = size / 2 * price_in + limit * price_out
+        reserve = size / 2 * price_in + MAX_TOKENS * price_out
         for attempt in range(1, ATTEMPTS + 1):
             self.ledger.reserve(reserve)
             row = {"trial": trial, "stage": stage, "model": model, "attempt": attempt}
@@ -238,7 +238,7 @@ class Client:
                     body,
                     key=self.key,
                     headers=True,
-                    timeout=620 if is_local(model) else 320,
+                    timeout=320,
                 )
             except HTTPError as error:
                 with error:
@@ -248,8 +248,6 @@ class Client:
                 self.ledger.settle(reserve, row | {"cost": cost, "error": error.code})
                 if "budget" in text.lower():
                     raise BudgetReached from error
-                if error.code == 408 and is_local(model):
-                    raise TrialAborted(f"{stage} timed out on {model}") from error
                 if error.code not in (408, 429) and error.code < 500:
                     raise SystemExit(f"Gateway rejected {stage}: {text}") from error
             except OSError as error:
@@ -267,7 +265,7 @@ class Client:
 
     def measure(self, model, result, headers, seconds):
         usage = result["usage"]
-        price_in, price_out = self.prices[model]
+        price_in, price_out = self.prices[MODELS[model][0]]
         choice = result["choices"][0]
         details = usage.get("completion_tokens_details") or {}
         return {
@@ -394,8 +392,7 @@ def fingerprint(tasks, prompts):
         "tasks": tasks,
         "prompts": prompts,
         "max_tokens": MAX_TOKENS,
-        "local_max_tokens": LOCAL_MAX_TOKENS,
-        "effort": EFFORT,
+        "models": MODELS,
     }
     text = json.dumps(settings, sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()[:16]
@@ -592,7 +589,7 @@ def create_key(budget):
     path = HOME / "key"
     params = {
         "key_alias": "model-experiment",
-        "models": [*MODELS, *LOCAL],
+        "models": sorted({route for route, _ in MODELS.values()}),
         "max_budget": budget,
         "allowed_routes": ["/v1/chat/completions"],
     }
@@ -610,18 +607,16 @@ def main():
     parser.add_argument("action", choices=["check", "key", "run", "report"])
     parser.add_argument("--tasks", type=Path, default=HOME / "tasks.json")
     parser.add_argument("--only", nargs="+", help="task ids for a pilot")
-    parser.add_argument("--models", nargs="+", default=MODELS)
+    parser.add_argument("--models", nargs="+", choices=MODELS, default=list(MODELS))
     parser.add_argument("--strategies", nargs="+", choices=STRATEGIES)
     parser.add_argument("--reps", type=int, default=3)
     parser.add_argument("--budget", type=float, help="USD ceiling, required to spend")
-    parser.add_argument("--workers", type=int, help="default 4, or 1 for local models")
+    parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--out", type=Path, default=HOME / "main")
     args = parser.parse_args()
     os.umask(0o077)
     HOME.mkdir(parents=True, exist_ok=True)
-    local = [is_local(model) for model in args.models]
-    free = args.action == "run" and all(local)
-    if args.action in {"key", "run"} and not free and not (args.budget or 0) > 0:
+    if args.action in {"key", "run"} and not (args.budget and args.budget > 0):
         parser.error("--budget is required")
     if args.action == "key":
         return create_key(args.budget)
@@ -639,7 +634,7 @@ def main():
     check(tasks)
     if args.action == "run":
         args.out.mkdir(parents=True, exist_ok=True)
-        ledger = Ledger(args.out, args.budget or 0)
+        ledger = Ledger(args.out, args.budget)
         key = (HOME / "key").read_text()
         client = Client(key, catalog(args.models), ledger)
         execute(
@@ -648,7 +643,7 @@ def main():
             args.reps,
             args.out,
             client,
-            args.workers or (1 if any(local) else 4),
+            args.workers,
             args.strategies or tuple(STRATEGIES),
         )
 

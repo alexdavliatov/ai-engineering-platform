@@ -44,7 +44,6 @@ class Setup(unittest.TestCase):
             routes = root / ".local/routes.yaml"
             self.assertIn("openai/gpt-5.5", routes.read_text())
             self.assertIn("ollama/llama3.1", routes.read_text())
-            self.assertIn("ollama_chat/qwen2.5-coder:7b", routes.read_text())
             self.assertNotIn("anthropic/", routes.read_text())
             setup()
             self.assertEqual(
