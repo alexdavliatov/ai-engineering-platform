@@ -52,8 +52,9 @@ Paid. Set a limit with the provider too. Enable the Anthropic routes with `./set
 ```bash
 python3 scripts/experiment.py check
 python3 scripts/experiment.py key --budget 25
+python3 scripts/experiment.py run --strategies direct --reps 1 --budget 2 --out .local/experiment/difficulty
 python3 scripts/experiment.py run --budget 25
 python3 scripts/experiment.py report
 ```
 
-`check` is free. It confirms that every reference passes and every wrong solution fails. `run` reserves the worst-case cost of each call, stops before the budget and can be resumed.
+The first `run` is the difficulty step of the pilot. `check` is free. It confirms that every reference passes and every wrong solution fails. `run` reserves the worst-case cost of each call, stops before the budget and can be resumed.
