@@ -243,10 +243,14 @@ class Client:
             except HTTPError as error:
                 with error:
                     text = error.read().decode(errors="replace")[:500]
-                self.ledger.settle(reserve, row | {"cost": 0.0, "error": error.code})
+                # The gateway reports a provider timeout as 408. It may still be billed.
+                cost = reserve if error.code == 408 else 0.0
+                self.ledger.settle(reserve, row | {"cost": cost, "error": error.code})
                 if "budget" in text.lower():
                     raise BudgetReached from error
-                if error.code != 429 and error.code < 500:
+                if error.code == 408 and is_local(model):
+                    raise TrialAborted(f"{stage} timed out on {model}") from error
+                if error.code not in (408, 429) and error.code < 500:
                     raise SystemExit(f"Gateway rejected {stage}: {text}") from error
             except OSError as error:
                 # The provider may still bill a lost response. Count it in full.

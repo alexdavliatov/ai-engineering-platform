@@ -220,6 +220,10 @@ class Runs(unittest.TestCase):
         self.assertEqual(body["reasoning_effort"], "medium")
         self.assertNotIn("temperature", body)
 
+        client, _, row = self.ask(self.error(408), reply("ok"))
+        self.assertEqual(row["attempt"], 2)
+        self.assertGreater(client.ledger.spent, 16_000 * 5e-7)
+
         client, _, error = self.ask(*[TimeoutError()] * 4)
         self.assertIsInstance(error, TrialAborted)
         # Lost responses may still be billed.
@@ -235,6 +239,13 @@ class Runs(unittest.TestCase):
         self.assertEqual(row["cost"], 0)
         self.assertEqual(call.call_args.args[1]["max_tokens"], 4096)
         self.assertNotIn("reasoning_effort", call.call_args.args[1])
+        slow = HTTPError("http://localhost", 408, "", {}, io.BytesIO(b"Timeout"))
+        with (
+            patch("experiment.call", side_effect=slow) as call,
+            self.assertRaises(TrialAborted),
+        ):
+            client.ask("t", "direct", local, [{"role": "user", "content": "x"}])
+        self.assertEqual(call.call_count, 1)
         entry = {"model_name": local, "model_info": {}}
         with patch("experiment.call", return_value={"data": [entry]}):
             self.assertEqual(experiment.catalog([local]), {local: (0, 0)})
