@@ -28,7 +28,8 @@ from gateway import ROOT, STATE, call
 from sandbox import run_python
 
 HOME = STATE / "experiment"
-PROMPTS = ROOT / "evaluations/experiment/prompts.toml"
+PUBLISHED = ROOT / "evaluations/experiment"
+PROMPTS = PUBLISHED / "prompts.toml"
 # Label in the results: gateway route and reasoning effort.
 MODELS = {
     "claude-haiku": ("claude-haiku", "medium"),
@@ -546,6 +547,7 @@ def report(rows):
             ("direct + tests", "direct"),
             ("spec first", "direct"),
             ("multi-agent", "direct"),
+            ("spec first", "direct + tests"),
             ("multi-agent", "direct + tests"),
         ):
             gap = paired_difference(own, left, right)
@@ -605,7 +607,7 @@ def main():
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("action", choices=["check", "key", "run", "report"])
-    parser.add_argument("--tasks", type=Path, default=HOME / "tasks.json")
+    parser.add_argument("--tasks", type=Path, default=PUBLISHED / "tasks.json")
     parser.add_argument("--only", nargs="+", help="task ids for a pilot")
     parser.add_argument("--models", nargs="+", choices=MODELS, default=list(MODELS))
     parser.add_argument("--strategies", nargs="+", choices=STRATEGIES)
@@ -624,7 +626,7 @@ def main():
         rows = read_rows(args.out / "trials.jsonl")
         if not rows:
             raise SystemExit("No finished trials in " + str(args.out))
-        return print(report(rows))
+        return print(report(rows), end="")
     tasks = load_tasks(args.tasks)
     if args.only:
         unknown = set(args.only) - {task["id"] for task in tasks}

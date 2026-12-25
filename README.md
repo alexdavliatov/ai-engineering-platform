@@ -7,13 +7,14 @@ A local reference platform for rolling out AI coding tools across engineering te
 - **Problem.** Teams adopt AI tools with separate provider keys. Nobody can see who spends what, block a model or show that the output is good enough to ship.
 - **What I built.** One LiteLLM gateway with a model allowlist and budget per team, cost dashboards, a development workflow that stops for human approval, and a playbook for running the pilot.
 - **What it shows.** The controls work end to end. CI starts the platform from scratch and proves that a disallowed model is blocked, a spent budget stops requests, an outage falls back and a revoked key is dead.
-- **What it does not show.** Models here are scripted fixtures, so everything runs without a provider account or bill. There is no claim about real model quality or productivity yet. See [what was tested](docs/validation.md).
+- **What I measured.** [480 trials on a real model](evaluations/experiment/), for $2.08. One request with thinking solved 95% of small coding tasks. Six agent roles cost seven times more per solved task without a measurable gain.
+- **What it does not show.** The demo uses scripted fixtures, so it runs without a provider account or bill. The experiment covers one model and 12 small tasks. There is no claim about team productivity. See [what was tested](docs/validation.md).
 
 ![Grafana dashboard with requests, tokens and spend by team](docs/images/gateway.png)
 
 *Local run with synthetic traffic and prices.*
 
-**Explore the project** · [Engineering playbook](docs/engineering-playbook/) · [Team policies](governance/) · [SDLC example](examples/) · [Evaluation results](evaluations/sample.md) · [Design decisions](docs/adr/) · [What was tested](docs/validation.md)
+**Explore the project** · [Engineering playbook](docs/engineering-playbook/) · [Team policies](governance/) · [SDLC example](examples/) · [Real-model experiment](evaluations/experiment/) · [Synthetic evaluation](evaluations/sample.md) · [Design decisions](docs/adr/) · [What was tested](docs/validation.md)
 
 ## Run the demo
 
@@ -85,7 +86,7 @@ Issue separate keys per workload in Virtual Keys. Restrict models, set RPM and a
 - **Privacy** — use synthetic inputs. Prompt logging is disabled in callbacks and spend logs. Chat history, exception text, URLs and metric labels may still carry sensitive data. Never paste source secrets. Only loopback ports are published. Local users can still reach them.
 - **Before shared use** — isolate tenants and egress, require TLS, SSO and RBAC, close registration, move secrets to a vault, filter and expire telemetry, pin image digests, test restores and rehearse revocation. No HA, formal isolation guarantee or production SLO is claimed.
 
-See [decisions](docs/adr/) and [known limits](docs/validation.md#known-limits). Next priorities are an evaluation on real models, provider contract tests with explicit spend approval, retention enforcement and a matched pilot with quality guardrails.
+See [decisions](docs/adr/) and [known limits](docs/validation.md#known-limits). Next priorities are an evaluation on changes to a real repository, provider contract tests with explicit spend approval, retention enforcement and a matched pilot with quality guardrails.
 
 ## Introducing the platform
 

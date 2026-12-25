@@ -1,0 +1,6875 @@
+[
+  {
+    "id": "meter-blocks",
+    "type": "clear",
+    "request": "Implement meter_blocks(readings, included, plans) for a shared monthly allowance. Each [meter, reading] gives a cumulative integer counter. Process each string meter independently in arrival order from zero. A decrease signals a reset immediately after its previous sample, so the new reading is all new usage. Plans maps each metered ID to [block_size, cents_per_block]. Return [meter, usage, free_units, charge_cents] rows in first appearance order, including zero usage but excluding unseen IDs.\nDistribute min(included, total usage) integer free units proportionally to usage. Floor each exact share, then assign leftover units one each by descending fractional remainder, ties by first appearance. If total is zero allocate none. Each meter pays for every started block of its remaining usage. All numeric inputs are nonnegative integers except that block sizes must be positive. Raise ValueError for any violation (even unused plans) or missing plan. Use exact arithmetic.",
+    "function": "meter_blocks",
+    "starter_code": null,
+    "examples": [
+      {
+        "args": [
+          [
+            [
+              "a",
+              7
+            ],
+            [
+              "b",
+              3
+            ],
+            [
+              "a",
+              2
+            ]
+          ],
+          5,
+          {
+            "a": [
+              2,
+              4
+            ],
+            "b": [
+              3,
+              1
+            ]
+          }
+        ],
+        "expected": [
+          [
+            "a",
+            9,
+            4,
+            12
+          ],
+          [
+            "b",
+            3,
+            1,
+            1
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "z",
+              0
+            ]
+          ],
+          5,
+          {
+            "z": [
+              2,
+              1
+            ]
+          }
+        ],
+        "expected": [
+          [
+            "z",
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "args": [
+          [],
+          1,
+          {
+            "x": [
+              0,
+              1
+            ]
+          }
+        ],
+        "raises": "ValueError"
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [],
+          0,
+          {}
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          [
+            [
+              "x",
+              1
+            ]
+          ],
+          2,
+          {}
+        ],
+        "raises": "ValueError"
+      },
+      {
+        "args": [
+          [
+            [
+              "a",
+              -1
+            ]
+          ],
+          0,
+          {
+            "a": [
+              1,
+              1
+            ]
+          }
+        ],
+        "raises": "ValueError"
+      },
+      {
+        "args": [
+          [],
+          0,
+          {
+            "x": [
+              2,
+              -1
+            ]
+          }
+        ],
+        "raises": "ValueError"
+      },
+      {
+        "args": [
+          [],
+          -1,
+          {}
+        ],
+        "raises": "ValueError"
+      },
+      {
+        "args": [
+          [
+            [
+              "b",
+              1
+            ],
+            [
+              "a",
+              1
+            ]
+          ],
+          1,
+          {
+            "a": [
+              1,
+              2
+            ],
+            "b": [
+              2,
+              3
+            ]
+          }
+        ],
+        "expected": [
+          [
+            "b",
+            1,
+            1,
+            0
+          ],
+          [
+            "a",
+            1,
+            0,
+            2
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "z",
+              4
+            ],
+            [
+              "a",
+              4
+            ],
+            [
+              "b",
+              4
+            ]
+          ],
+          2,
+          {
+            "a": [
+              1,
+              2
+            ],
+            "b": [
+              2,
+              3
+            ],
+            "z": [
+              3,
+              4
+            ]
+          }
+        ],
+        "expected": [
+          [
+            "z",
+            4,
+            1,
+            4
+          ],
+          [
+            "a",
+            4,
+            1,
+            6
+          ],
+          [
+            "b",
+            4,
+            0,
+            6
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "a",
+              9
+            ],
+            [
+              "b",
+              7
+            ],
+            [
+              "a",
+              0
+            ],
+            [
+              "b",
+              2
+            ],
+            [
+              "a",
+              1
+            ]
+          ],
+          3,
+          {
+            "a": [
+              1,
+              2
+            ],
+            "b": [
+              2,
+              3
+            ]
+          }
+        ],
+        "expected": [
+          [
+            "a",
+            10,
+            2,
+            16
+          ],
+          [
+            "b",
+            9,
+            1,
+            12
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "b",
+              1
+            ],
+            [
+              "a",
+              1
+            ],
+            [
+              "a",
+              1
+            ],
+            [
+              "c",
+              0
+            ]
+          ],
+          99,
+          {
+            "a": [
+              1,
+              2
+            ],
+            "b": [
+              2,
+              3
+            ],
+            "c": [
+              3,
+              4
+            ]
+          }
+        ],
+        "expected": [
+          [
+            "b",
+            1,
+            1,
+            0
+          ],
+          [
+            "a",
+            1,
+            1,
+            0
+          ],
+          [
+            "c",
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "b",
+              0
+            ],
+            [
+              "a",
+              0
+            ],
+            [
+              "c",
+              0
+            ]
+          ],
+          0,
+          {
+            "a": [
+              1,
+              2
+            ],
+            "b": [
+              2,
+              3
+            ],
+            "c": [
+              3,
+              4
+            ]
+          }
+        ],
+        "expected": [
+          [
+            "b",
+            0,
+            0,
+            0
+          ],
+          [
+            "a",
+            0,
+            0,
+            0
+          ],
+          [
+            "c",
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "a",
+              72057594037927936
+            ],
+            [
+              "b",
+              72057594037927937
+            ]
+          ],
+          1,
+          {
+            "a": [
+              1,
+              2
+            ],
+            "b": [
+              2,
+              3
+            ]
+          }
+        ],
+        "expected": [
+          [
+            "a",
+            72057594037927936,
+            0,
+            144115188075855872
+          ],
+          [
+            "b",
+            72057594037927937,
+            1,
+            108086391056891904
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "a",
+              11
+            ],
+            [
+              "b",
+              4
+            ],
+            [
+              "c",
+              8
+            ]
+          ],
+          7,
+          {
+            "a": [
+              1,
+              2
+            ],
+            "b": [
+              2,
+              3
+            ],
+            "c": [
+              3,
+              4
+            ]
+          }
+        ],
+        "expected": [
+          [
+            "a",
+            11,
+            3,
+            16
+          ],
+          [
+            "b",
+            4,
+            1,
+            6
+          ],
+          [
+            "c",
+            8,
+            3,
+            8
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "a",
+              2
+            ],
+            [
+              "b",
+              6
+            ],
+            [
+              "a",
+              2
+            ]
+          ],
+          0,
+          {
+            "a": [
+              1,
+              2
+            ],
+            "b": [
+              2,
+              3
+            ]
+          }
+        ],
+        "expected": [
+          [
+            "a",
+            2,
+            0,
+            4
+          ],
+          [
+            "b",
+            6,
+            0,
+            9
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "b",
+              7
+            ],
+            [
+              "b",
+              3
+            ],
+            [
+              "b",
+              1
+            ],
+            [
+              "a",
+              9
+            ]
+          ],
+          6,
+          {
+            "a": [
+              1,
+              2
+            ],
+            "b": [
+              2,
+              3
+            ]
+          }
+        ],
+        "expected": [
+          [
+            "b",
+            11,
+            3,
+            12
+          ],
+          [
+            "a",
+            9,
+            3,
+            12
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "a",
+              3
+            ],
+            [
+              "b",
+              1
+            ],
+            [
+              "c",
+              2
+            ]
+          ],
+          3,
+          {
+            "a": [
+              1,
+              2
+            ],
+            "b": [
+              2,
+              3
+            ],
+            "c": [
+              3,
+              4
+            ]
+          }
+        ],
+        "expected": [
+          [
+            "a",
+            3,
+            2,
+            2
+          ],
+          [
+            "b",
+            1,
+            0,
+            3
+          ],
+          [
+            "c",
+            2,
+            1,
+            4
+          ]
+        ]
+      }
+    ],
+    "reference": "def meter_blocks(readings, included, plans):\n    if included < 0 or any(s <= 0 or p < 0 for s, p in plans.values()):\n        raise ValueError()\n    last = {}\n    usage = {}\n    for key, reading in readings:\n        if reading < 0 or key not in plans:\n            raise ValueError()\n        prev = last.get(key, 0)\n        delta = reading - prev if reading >= prev else reading\n        usage[key] = usage.get(key, 0) + delta\n        last[key] = reading\n    total = sum(usage.values())\n    pool = min(included, total)\n    free = {}\n    tails = {}\n    for key, units in usage.items():\n        free[key], tails[key] = divmod(units * pool, total or 1)\n    left = pool - sum(free.values())\n    order = sorted(usage, key=lambda k: -tails[k])\n    for key in order[:left]:\n        free[key] += 1\n    rows = []\n    for key, units in usage.items():\n        size, price = plans[key]\n        blocks = (units - free[key] + size - 1) // size\n        rows.append([key, units, free[key], blocks * price])\n    return rows\n",
+    "wrong": "def meter_blocks(readings, included, plans):\n    if included < 0 or any(s <= 0 or p < 0 for s, p in plans.values()):\n        raise ValueError()\n    last = {}\n    usage = {}\n    for key, reading in readings:\n        if reading < 0 or key not in plans:\n            raise ValueError()\n        prev = last.get(key, 0)\n        delta = reading - prev if reading >= prev else reading\n        usage[key] = usage.get(key, 0) + delta\n        last[key] = reading\n    total = sum(usage.values())\n    pool = min(included, total)\n    free = {}\n    tails = {}\n    for key, units in usage.items():\n        free[key], tails[key] = divmod(units * pool, total or 1)\n    left = pool - sum(free.values())\n    order = sorted(usage, key=lambda k: (-tails[k], k))\n    for key in order[:left]:\n        free[key] += 1\n    rows = []\n    for key, units in usage.items():\n        size, price = plans[key]\n        blocks = (units - free[key] + size - 1) // size\n        rows.append([key, units, free[key], blocks * price])\n    return rows\n"
+  },
+  {
+    "id": "retry-budget",
+    "type": "clear",
+    "request": "Implement retry_budget(outcomes, base, cap, deadline, outages, limit, window) for an HTTP worker. Each [status, duration, hint] is one available attempt. Return integer start times in order. Schedule as early as possible from time 0. Stop at the first unschedulable attempt or after a status other than 429 or 500..599. After retryable failure k (starting at 1) the next attempt must wait at least max(hint, min(cap, base * 2**(k-1))) from completion.\nEach start t must be <= deadline and bring the number of starts in (t-window, t] to at most limit. Count simultaneous starts separately. No part of [t,t+duration) may overlap an outage [lo,hi), given as unsorted pairs with lo < hi. Even a zero duration may not start inside an outage. Completion may exceed deadline. Times and delays are nonnegative integer seconds, limit and window are positive integers. Time gaps can be trillions of seconds.",
+    "function": "retry_budget",
+    "starter_code": null,
+    "examples": [
+      {
+        "args": [
+          [
+            [
+              500,
+              2,
+              0
+            ],
+            [
+              500,
+              1,
+              0
+            ],
+            [
+              200,
+              3,
+              0
+            ],
+            [
+              500,
+              1,
+              0
+            ]
+          ],
+          1,
+          8,
+          100,
+          [
+            [
+              3,
+              7
+            ]
+          ],
+          2,
+          10
+        ],
+        "expected": [
+          0,
+          7,
+          10
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              500,
+              0,
+              0
+            ],
+            [
+              500,
+              0,
+              0
+            ],
+            [
+              500,
+              0,
+              0
+            ],
+            [
+              500,
+              0,
+              0
+            ]
+          ],
+          0,
+          0,
+          5,
+          [],
+          2,
+          5
+        ],
+        "expected": [
+          0,
+          0,
+          5,
+          5
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              429,
+              1,
+              9
+            ],
+            [
+              500,
+              1,
+              0
+            ]
+          ],
+          1,
+          2,
+          9,
+          [],
+          3,
+          10
+        ],
+        "expected": [
+          0
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [],
+          1,
+          8,
+          100,
+          [],
+          3,
+          10
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          [
+            [
+              500,
+              3,
+              0
+            ]
+          ],
+          1,
+          8,
+          100,
+          [
+            [
+              2,
+              5
+            ]
+          ],
+          3,
+          10
+        ],
+        "expected": [
+          5
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              500,
+              2,
+              0
+            ],
+            [
+              500,
+              3,
+              0
+            ]
+          ],
+          1,
+          8,
+          100,
+          [
+            [
+              4,
+              7
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              8,
+              11
+            ]
+          ],
+          3,
+          10
+        ],
+        "expected": [
+          2,
+          11
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              500,
+              0,
+              0
+            ],
+            [
+              500,
+              1,
+              0
+            ]
+          ],
+          0,
+          0,
+          10,
+          [
+            [
+              0,
+              5
+            ],
+            [
+              5,
+              7
+            ]
+          ],
+          3,
+          10
+        ],
+        "expected": [
+          7,
+          7
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              500,
+              3,
+              0
+            ]
+          ],
+          1,
+          8,
+          0,
+          [
+            [
+              3,
+              9
+            ]
+          ],
+          3,
+          10
+        ],
+        "expected": [
+          0
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              500,
+              1,
+              0
+            ],
+            [
+              500,
+              1,
+              0
+            ],
+            [
+              500,
+              1,
+              0
+            ]
+          ],
+          0,
+          0,
+          20,
+          [
+            [
+              5,
+              9
+            ]
+          ],
+          1,
+          5
+        ],
+        "expected": [
+          0,
+          9,
+          14
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              500,
+              0,
+              0
+            ],
+            [
+              500,
+              0,
+              0
+            ],
+            [
+              500,
+              0,
+              0
+            ],
+            [
+              500,
+              0,
+              0
+            ],
+            [
+              500,
+              0,
+              0
+            ],
+            [
+              500,
+              0,
+              0
+            ]
+          ],
+          0,
+          1,
+          20,
+          [],
+          2,
+          4
+        ],
+        "expected": [
+          0,
+          0,
+          4,
+          4,
+          8,
+          8
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              500,
+              1,
+              0
+            ],
+            [
+              500,
+              1,
+              0
+            ],
+            [
+              500,
+              1,
+              0
+            ],
+            [
+              500,
+              1,
+              0
+            ],
+            [
+              500,
+              1,
+              0
+            ],
+            [
+              500,
+              1,
+              0
+            ]
+          ],
+          2,
+          3,
+          50,
+          [],
+          9,
+          10
+        ],
+        "expected": [
+          0,
+          3,
+          7,
+          11,
+          15,
+          19
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              599,
+              0,
+              7
+            ],
+            [
+              429,
+              2,
+              0
+            ],
+            [
+              404,
+              0,
+              0
+            ],
+            [
+              500,
+              3,
+              0
+            ]
+          ],
+          1,
+          2,
+          100,
+          [],
+          3,
+          10
+        ],
+        "expected": [
+          0,
+          7,
+          11
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              500,
+              1,
+              0
+            ],
+            [
+              500,
+              2,
+              0
+            ]
+          ],
+          1,
+          8,
+          10,
+          [
+            [
+              3,
+              12
+            ]
+          ],
+          3,
+          10
+        ],
+        "expected": [
+          0
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              500,
+              0,
+              0
+            ],
+            [
+              500,
+              0,
+              0
+            ]
+          ],
+          0,
+          0,
+          1000000000000,
+          [
+            [
+              0,
+              1000000000000
+            ]
+          ],
+          1,
+          2
+        ],
+        "expected": [
+          1000000000000
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              500,
+              1,
+              0
+            ],
+            [
+              500,
+              2,
+              0
+            ],
+            [
+              500,
+              3,
+              0
+            ]
+          ],
+          0,
+          3,
+          13,
+          [
+            [
+              10,
+              13
+            ],
+            [
+              4,
+              7
+            ]
+          ],
+          2,
+          9
+        ],
+        "expected": [
+          0,
+          1,
+          13
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              500,
+              1,
+              0
+            ],
+            [
+              500,
+              0,
+              0
+            ],
+            [
+              500,
+              1,
+              0
+            ]
+          ],
+          0,
+          2,
+          3,
+          [
+            [
+              1,
+              3
+            ]
+          ],
+          3,
+          10
+        ],
+        "expected": [
+          0,
+          3,
+          3
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              200,
+              0,
+              0
+            ],
+            [
+              500,
+              1,
+              0
+            ]
+          ],
+          1,
+          8,
+          100,
+          [],
+          3,
+          10
+        ],
+        "expected": [
+          0
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              500,
+              4,
+              0
+            ]
+          ],
+          1,
+          1,
+          15,
+          [
+            [
+              8,
+              12
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              6,
+              7
+            ]
+          ],
+          3,
+          10
+        ],
+        "expected": [
+          12
+        ]
+      }
+    ],
+    "reference": "def retry_budget(outcomes, base, cap, deadline, outages, limit, window):\n    starts = []\n    earliest = 0\n    delay = base\n    blocked = sorted(outages)\n    for status, duration, hint in outcomes:\n        t = earliest\n        if len(starts) >= limit:\n            t = max(t, starts[-limit] + window)\n        for lo, hi in blocked:\n            if t >= hi:\n                continue\n            if t + max(1, duration) <= lo:\n                break\n            t = hi\n        if t > deadline:\n            break\n        starts.append(t)\n        if status != 429 and not 500 <= status <= 599:\n            break\n        earliest = t + duration + max(hint, min(cap, delay))\n        delay = min(cap, delay * 2)\n    return starts\n",
+    "wrong": "def retry_budget(outcomes, base, cap, deadline, outages, limit, window):\n    starts = []\n    earliest = 0\n    delay = base\n    blocked = sorted(outages)\n    for status, duration, hint in outcomes:\n        t = earliest\n        if len(starts) >= limit:\n            t = max(t, starts[-limit] + window)\n        for lo, hi in blocked:\n            if t >= hi:\n                continue\n            if t < lo:\n                break\n            t = hi\n        if t > deadline:\n            break\n        starts.append(t)\n        if status != 429 and not 500 <= status <= 599:\n            break\n        earliest = t + duration + max(hint, min(cap, delay))\n        delay = min(cap, delay * 2)\n    return starts\n"
+  },
+  {
+    "id": "header-patch",
+    "type": "clear",
+    "request": "Implement header_patch(edits) for a proxy. Each [verb, name, value] uses strings. Names contain ASCII letters and hyphens, are case-insensitive and returned lowercase. Return [[name, items], ...] in insertion order. 'set' replaces items in place, 'add' appends (retain duplicates), 'remove' strips every matching item, 'drop' deletes the header ignoring value. A missing name is created last only by set or add with nonempty items. Delete names left empty. Reinsertion goes last.\nExcept for drop, parse value as a comma list. Double quotes toggle quoted mode anywhere and are removed. A backslash inside or outside quotes consumes the next character literally. Only unquoted, unescaped commas split. Trim only unquoted, unescaped spaces and tabs at the two ends of each decoded item. Ignore empty decoded items even if quoted. Compare decoded items case-sensitively. Raise ValueError for unmatched quotes, dangling backslashes or unknown verbs, even on missing headers.",
+    "function": "header_patch",
+    "starter_code": null,
+    "examples": [
+      {
+        "args": [
+          [
+            [
+              "set",
+              "X",
+              "a, \"b,c\""
+            ],
+            [
+              "add",
+              "x",
+              "d\\,e"
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            "x",
+            [
+              "a",
+              "b,c",
+              "d,e"
+            ]
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "set",
+              "A",
+              "a,a,A"
+            ],
+            [
+              "remove",
+              "a",
+              "a"
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            "a",
+            [
+              "A"
+            ]
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "add",
+              "X",
+              "\"abc"
+            ]
+          ]
+        ],
+        "raises": "ValueError"
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          []
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          [
+            [
+              "set",
+              "X",
+              "  \" a \" , b "
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            "x",
+            [
+              " a ",
+              "b"
+            ]
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "set",
+              "B",
+              "\\ a\\ ,c"
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            "b",
+            [
+              " a ",
+              "c"
+            ]
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "remove",
+              "x",
+              "x\\"
+            ]
+          ]
+        ],
+        "raises": "ValueError"
+      },
+      {
+        "args": [
+          [
+            [
+              "drop",
+              "X",
+              "\""
+            ]
+          ]
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          [
+            [
+              "bad",
+              "x",
+              ""
+            ]
+          ]
+        ],
+        "raises": "ValueError"
+      },
+      {
+        "args": [
+          [
+            [
+              "add",
+              "X",
+              " , \"\",, "
+            ]
+          ]
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          [
+            [
+              "set",
+              "X",
+              "a"
+            ],
+            [
+              "add",
+              "Y",
+              "b"
+            ],
+            [
+              "set",
+              "x",
+              "c"
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            "x",
+            [
+              "c"
+            ]
+          ],
+          [
+            "y",
+            [
+              "b"
+            ]
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "set",
+              "A",
+              "a"
+            ],
+            [
+              "set",
+              "B",
+              "b"
+            ],
+            [
+              "set",
+              "a",
+              ""
+            ],
+            [
+              "add",
+              "A",
+              "x"
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            "b",
+            [
+              "b"
+            ]
+          ],
+          [
+            "a",
+            [
+              "x"
+            ]
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "set",
+              "A",
+              "a\\\"b,c\\\\,d"
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            "a",
+            [
+              "a\"b",
+              "c\\",
+              "d"
+            ]
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "add",
+              "X",
+              "\"\t\" , x\t,\ty"
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            "x",
+            [
+              "\t",
+              "x",
+              "y"
+            ]
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "add",
+              "X",
+              "a\"b,c\"d"
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            "x",
+            [
+              "ab,cd"
+            ]
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "add",
+              "X",
+              "\" a\",a"
+            ],
+            [
+              "remove",
+              "x",
+              "a"
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            "x",
+            [
+              " a"
+            ]
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "remove",
+              "x",
+              "\""
+            ]
+          ]
+        ],
+        "raises": "ValueError"
+      },
+      {
+        "args": [
+          [
+            [
+              "add",
+              "A",
+              "z,z"
+            ],
+            [
+              "remove",
+              "a",
+              "z"
+            ],
+            [
+              "add",
+              "B",
+              "b"
+            ],
+            [
+              "set",
+              "A",
+              "a"
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            "b",
+            [
+              "b"
+            ]
+          ],
+          [
+            "a",
+            [
+              "a"
+            ]
+          ]
+        ]
+      }
+    ],
+    "reference": "def header_patch(edits):\n    def parse(text):\n        result = []\n        buf = []\n        quoted = escaped = False\n        def flush():\n            while buf and buf[-1][1]:\n                buf.pop()\n            if buf:\n                result.append(''.join(c for c, trim in buf))\n            buf.clear()\n        for c in text:\n            if escaped:\n                buf.append((c, False))\n                escaped = False\n            elif c == '\\\\':\n                escaped = True\n            elif c == '\"':\n                quoted = not quoted\n            elif c == ',' and not quoted:\n                flush()\n            else:\n                trim = not quoted and c in ' \\t'\n                if buf or not trim:\n                    buf.append((c, trim))\n        if escaped or quoted:\n            raise ValueError()\n        flush()\n        return result\n\n    headers = {}\n    for op, name, text in edits:\n        key = name.lower()\n        if op == 'drop':\n            headers.pop(key, None)\n            continue\n        items = parse(text)\n        if op == 'add':\n            items = headers.get(key, []) + items\n        elif op == 'remove':\n            items = [v for v in headers.get(key, []) if v not in items]\n        elif op != 'set':\n            raise ValueError()\n        if items:\n            headers[key] = items\n        else:\n            headers.pop(key, None)\n    return [[k, v] for k, v in headers.items()]\n",
+    "wrong": "def header_patch(edits):\n    def parse(text):\n        result = []\n        buf = []\n        quoted = escaped = False\n        def flush():\n            while buf and buf[-1][1]:\n                buf.pop()\n            if buf:\n                result.append(''.join(c for c, trim in buf).strip(' \\t'))\n            buf.clear()\n        for c in text:\n            if escaped:\n                buf.append((c, False))\n                escaped = False\n            elif c == '\\\\':\n                escaped = True\n            elif c == '\"':\n                quoted = not quoted\n            elif c == ',' and not quoted:\n                flush()\n            else:\n                trim = not quoted and c in ' \\t'\n                if buf or not trim:\n                    buf.append((c, trim))\n        if escaped or quoted:\n            raise ValueError()\n        flush()\n        return result\n\n    headers = {}\n    for op, name, text in edits:\n        key = name.lower()\n        if op == 'drop':\n            headers.pop(key, None)\n            continue\n        items = parse(text)\n        if op == 'add':\n            items = headers.get(key, []) + items\n        elif op == 'remove':\n            items = [v for v in headers.get(key, []) if v not in items]\n        elif op != 'set':\n            raise ValueError()\n        if items:\n            headers[key] = items\n        else:\n            headers.pop(key, None)\n    return [[k, v] for k, v in headers.items()]\n"
+  },
+  {
+    "id": "shift-closures",
+    "type": "ambiguous",
+    "request": "Implement shift_minutes(shifts, closed, day, required) for dispatch. Each [worker, skills, d, start, end, breaks] has a string worker ID, a string of single-letter skills and integer start day d. Times are integer minutes 0..1439, start inclusive and end exclusive. An earlier end means next morning. Equal endpoints are empty. Unpaid breaks [offset, length] use nonnegative minutes from shift start. Exclude their union only from that shift, clipping to it. The closed list disables whole shifts by assigned day. Infer ownership of overnight shifts from examples.\nReturn the number of minutes on the requested calendar day when every slot in required (a nonempty list of up to eight skill letters, repetitions allowed) can be filled simultaneously. Each worker fills at most one slot per minute and can use any skill from their active shifts. Assignments may change every minute. Days are consecutive integers, possibly negative. At most 100 shifts.",
+    "function": "shift_minutes",
+    "starter_code": null,
+    "examples": [
+      {
+        "args": [
+          [
+            [
+              "x",
+              "a",
+              -1,
+              1380,
+              70,
+              [
+                [
+                  50,
+                  20
+                ]
+              ]
+            ]
+          ],
+          [
+            0
+          ],
+          0,
+          [
+            "a"
+          ]
+        ],
+        "expected": 60
+      },
+      {
+        "args": [
+          [
+            [
+              "x",
+              "a",
+              -1,
+              1380,
+              70,
+              [
+                [
+                  50,
+                  20
+                ]
+              ]
+            ]
+          ],
+          [
+            -1
+          ],
+          0,
+          [
+            "a"
+          ]
+        ],
+        "expected": 0
+      },
+      {
+        "args": [
+          [
+            [
+              "x",
+              "ab",
+              0,
+              0,
+              60,
+              []
+            ],
+            [
+              "y",
+              "a",
+              0,
+              10,
+              90,
+              []
+            ]
+          ],
+          [],
+          0,
+          [
+            "b",
+            "a"
+          ]
+        ],
+        "expected": 50
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [
+            [
+              "x",
+              "ab",
+              0,
+              0,
+              60,
+              []
+            ],
+            [
+              "y",
+              "a",
+              0,
+              10,
+              90,
+              []
+            ]
+          ],
+          [],
+          0,
+          [
+            "a",
+            "b"
+          ]
+        ],
+        "expected": 50
+      },
+      {
+        "args": [
+          [
+            [
+              "x",
+              "ab",
+              0,
+              0,
+              60,
+              []
+            ],
+            [
+              "x",
+              "ab",
+              0,
+              0,
+              60,
+              []
+            ]
+          ],
+          [],
+          0,
+          [
+            "a",
+            "a"
+          ]
+        ],
+        "expected": 0
+      },
+      {
+        "args": [
+          [
+            [
+              "x",
+              "ab",
+              0,
+              0,
+              60,
+              []
+            ],
+            [
+              "y",
+              "a",
+              0,
+              10,
+              90,
+              []
+            ]
+          ],
+          [],
+          0,
+          [
+            "a",
+            "a"
+          ]
+        ],
+        "expected": 50
+      },
+      {
+        "args": [
+          [
+            [
+              "x",
+              "ab",
+              0,
+              0,
+              60,
+              []
+            ],
+            [
+              "x",
+              "c",
+              0,
+              0,
+              20,
+              []
+            ],
+            [
+              "y",
+              "a",
+              0,
+              10,
+              90,
+              []
+            ]
+          ],
+          [],
+          0,
+          [
+            "a",
+            "c"
+          ]
+        ],
+        "expected": 10
+      },
+      {
+        "args": [
+          [
+            [
+              "x",
+              "a",
+              -1,
+              1380,
+              70,
+              [
+                [
+                  50,
+                  20
+                ]
+              ]
+            ],
+            [
+              "y",
+              "a",
+              0,
+              10,
+              90,
+              []
+            ]
+          ],
+          [],
+          0,
+          [
+            "a",
+            "a"
+          ]
+        ],
+        "expected": 60
+      },
+      {
+        "args": [
+          [
+            [
+              "x",
+              "ab",
+              0,
+              0,
+              60,
+              []
+            ],
+            [
+              "y",
+              "a",
+              0,
+              10,
+              90,
+              []
+            ],
+            [
+              "z",
+              "b",
+              0,
+              20,
+              30,
+              []
+            ]
+          ],
+          [],
+          0,
+          [
+            "a",
+            "b",
+            "b"
+          ]
+        ],
+        "expected": 10
+      },
+      {
+        "args": [
+          [
+            [
+              "w",
+              "a",
+              0,
+              1,
+              1,
+              []
+            ]
+          ],
+          [],
+          0,
+          [
+            "a"
+          ]
+        ],
+        "expected": 0
+      },
+      {
+        "args": [
+          [],
+          [],
+          0,
+          [
+            "a"
+          ]
+        ],
+        "expected": 0
+      },
+      {
+        "args": [
+          [
+            [
+              "x",
+              "a",
+              0,
+              1400,
+              0,
+              [
+                [
+                  10,
+                  20
+                ],
+                [
+                  15,
+                  30
+                ]
+              ]
+            ]
+          ],
+          [],
+          0,
+          [
+            "a"
+          ]
+        ],
+        "expected": 10
+      },
+      {
+        "args": [
+          [
+            [
+              "x",
+              "a",
+              -1,
+              1380,
+              70,
+              [
+                [
+                  50,
+                  20
+                ]
+              ]
+            ],
+            [
+              "x",
+              "a",
+              0,
+              0,
+              20,
+              []
+            ]
+          ],
+          [],
+          0,
+          [
+            "a"
+          ]
+        ],
+        "expected": 70
+      },
+      {
+        "args": [
+          [
+            [
+              "u",
+              "abc",
+              0,
+              5,
+              50,
+              []
+            ],
+            [
+              "v",
+              "ab",
+              0,
+              6,
+              40,
+              []
+            ],
+            [
+              "w",
+              "a",
+              0,
+              8,
+              35,
+              []
+            ]
+          ],
+          [],
+          0,
+          [
+            "a",
+            "b",
+            "c"
+          ]
+        ],
+        "expected": 27
+      },
+      {
+        "args": [
+          [
+            [
+              "x",
+              "ab",
+              0,
+              0,
+              60,
+              []
+            ],
+            [
+              "y",
+              "a",
+              0,
+              10,
+              90,
+              []
+            ],
+            [
+              "z",
+              "c",
+              0,
+              0,
+              60,
+              []
+            ]
+          ],
+          [],
+          0,
+          [
+            "a",
+            "a",
+            "b"
+          ]
+        ],
+        "expected": 0
+      },
+      {
+        "args": [
+          [
+            [
+              "a",
+              "b",
+              1,
+              12,
+              100,
+              [
+                [
+                  0,
+                  5
+                ],
+                [
+                  40,
+                  200
+                ]
+              ]
+            ]
+          ],
+          [],
+          1,
+          [
+            "b"
+          ]
+        ],
+        "expected": 35
+      },
+      {
+        "args": [
+          [
+            [
+              "x",
+              "a",
+              -1,
+              1380,
+              70,
+              [
+                [
+                  50,
+                  20
+                ]
+              ]
+            ]
+          ],
+          [],
+          -1,
+          [
+            "a"
+          ]
+        ],
+        "expected": 50
+      },
+      {
+        "args": [
+          [
+            [
+              "x",
+              "ab",
+              0,
+              0,
+              60,
+              []
+            ],
+            [
+              "y",
+              "a",
+              0,
+              0,
+              60,
+              [
+                [
+                  5,
+                  5
+                ],
+                [
+                  7,
+                  10
+                ]
+              ]
+            ]
+          ],
+          [],
+          0,
+          [
+            "a",
+            "b"
+          ]
+        ],
+        "expected": 48
+      }
+    ],
+    "reference": "def shift_minutes(shifts, closed, day, required):\n    from collections import defaultdict\n    roster = [defaultdict(set) for _ in range(1440)]\n    for worker, skills, d, start, end, breaks in shifts:\n        if d in closed:\n            continue\n        origin = (d - day) * 1440 + start\n        length = (end - start) % 1440\n        active = set(range(max(0, origin), min(1440, origin + length)))\n        for delta, size in breaks:\n            left = origin + delta\n            active.difference_update(range(max(0, left), min(1440, left + size)))\n        for minute in active:\n            roster[minute][worker].update(skills)\n\n    def staffed(workers):\n        if len(workers) < len(required):\n            return False\n        assigned = {}\n        def place(skill, seen):\n            for worker, skills in workers.items():\n                if worker in seen or skill not in skills:\n                    continue\n                seen.add(worker)\n                if worker not in assigned or place(assigned[worker], seen):\n                    assigned[worker] = skill\n                    return True\n            return False\n        return all(place(skill, set()) for skill in required)\n    return sum(staffed(workers) for workers in roster)\n",
+    "wrong": "def shift_minutes(shifts, closed, day, required):\n    from collections import defaultdict\n    roster = [defaultdict(set) for _ in range(1440)]\n    for worker, skills, d, start, end, breaks in shifts:\n        if d in closed:\n            continue\n        origin = (d - day) * 1440 + start\n        length = (end - start) % 1440\n        active = set(range(max(0, origin), min(1440, origin + length)))\n        for delta, size in breaks:\n            left = origin + delta\n            active.difference_update(range(max(0, left), min(1440, left + size)))\n        for minute in active:\n            roster[minute][worker].update(skills)\n\n    def staffed(workers):\n        if len(workers) < len(required):\n            return False\n        assigned = {}\n        def place(skill, seen):\n            for worker, skills in workers.items():\n                if worker in seen or skill not in skills:\n                    continue\n                seen.add(worker)\n                if worker not in assigned:\n                    assigned[worker] = skill\n                    return True\n            return False\n        return all(place(skill, set()) for skill in required)\n    return sum(staffed(workers) for workers in roster)\n"
+  },
+  {
+    "id": "policy-rank",
+    "type": "ambiguous",
+    "request": "Implement policy_rank(rules, user, path) for our file browser. A rule [subject, pattern, decision] names an exact username or '*' for everyone, an absolute segment pattern and 'allow' or 'deny'. Normalize the absolute lookup path first, ignoring empty segments and '.', with '..' removing one segment if possible. Comparisons are case-sensitive. Patterns are canonical. '*' matches one whole segment and '**' zero or more, even in the middle. Other segments are literal. A pattern need only match a prefix, including the empty prefix for root. Multiple '**' may occur.\nReturn the winning decision, default 'deny'. Prefer more literal segments, then more single stars, then fewer double stars. For equal pattern specificity, personal rules outrank wildcard subjects. Use examples to determine whether personal scope can outweigh a more specific pattern. Any deny wins a final tie. Usernames never equal '*'. Up to 60 segments per path or pattern.",
+    "function": "policy_rank",
+    "starter_code": null,
+    "examples": [
+      {
+        "args": [
+          [
+            [
+              "u",
+              "/a",
+              "deny"
+            ],
+            [
+              "*",
+              "/a/b",
+              "allow"
+            ]
+          ],
+          "u",
+          "/a/b/c"
+        ],
+        "expected": "allow"
+      },
+      {
+        "args": [
+          [
+            [
+              "*",
+              "/a",
+              "deny"
+            ],
+            [
+              "u",
+              "/a",
+              "allow"
+            ]
+          ],
+          "u",
+          "/a"
+        ],
+        "expected": "allow"
+      },
+      {
+        "args": [
+          [
+            [
+              "*",
+              "/a/**/c",
+              "allow"
+            ]
+          ],
+          "u",
+          "/a/x/y/c"
+        ],
+        "expected": "allow"
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [
+            [
+              "*",
+              "/a/**/c",
+              "allow"
+            ]
+          ],
+          "u",
+          "/a/c"
+        ],
+        "expected": "allow"
+      },
+      {
+        "args": [
+          [
+            [
+              "*",
+              "/**",
+              "allow"
+            ]
+          ],
+          "u",
+          "/"
+        ],
+        "expected": "allow"
+      },
+      {
+        "args": [
+          [
+            [
+              "*",
+              "/a/*",
+              "allow"
+            ],
+            [
+              "u",
+              "/a/**",
+              "deny"
+            ]
+          ],
+          "u",
+          "/a/b"
+        ],
+        "expected": "allow"
+      },
+      {
+        "args": [
+          [
+            [
+              "*",
+              "/a",
+              "allow"
+            ],
+            [
+              "u",
+              "/a/**",
+              "deny"
+            ]
+          ],
+          "u",
+          "/a/b"
+        ],
+        "expected": "allow"
+      },
+      {
+        "args": [
+          [
+            [
+              "*",
+              "/**/b/**/c",
+              "allow"
+            ]
+          ],
+          "u",
+          "/a/b/c"
+        ],
+        "expected": "allow"
+      },
+      {
+        "args": [
+          [
+            [
+              "*",
+              "/a/**/b/c",
+              "allow"
+            ]
+          ],
+          "u",
+          "/a/x/b/b/c"
+        ],
+        "expected": "allow"
+      },
+      {
+        "args": [
+          [
+            [
+              "*",
+              "/a/*",
+              "allow"
+            ]
+          ],
+          "u",
+          "/a"
+        ],
+        "expected": "deny"
+      },
+      {
+        "args": [
+          [
+            [
+              "*",
+              "/a",
+              "allow"
+            ]
+          ],
+          "u",
+          "/abc"
+        ],
+        "expected": "deny"
+      },
+      {
+        "args": [
+          [
+            [
+              "*",
+              "/a/b",
+              "allow"
+            ]
+          ],
+          "u",
+          "/../../a//./c/../b"
+        ],
+        "expected": "allow"
+      },
+      {
+        "args": [
+          [
+            [
+              "u",
+              "/*/y",
+              "deny"
+            ],
+            [
+              "u",
+              "/x/*",
+              "allow"
+            ]
+          ],
+          "u",
+          "/x/y"
+        ],
+        "expected": "deny"
+      },
+      {
+        "args": [
+          [
+            [
+              "*",
+              "/a/b",
+              "allow"
+            ],
+            [
+              "u",
+              "/*/*/*",
+              "deny"
+            ]
+          ],
+          "u",
+          "/a/b/c"
+        ],
+        "expected": "allow"
+      },
+      {
+        "args": [
+          [
+            [
+              "U",
+              "/A",
+              "allow"
+            ],
+            [
+              "*",
+              "/a",
+              "allow"
+            ]
+          ],
+          "u",
+          "/A"
+        ],
+        "expected": "deny"
+      },
+      {
+        "args": [
+          [
+            [
+              "*",
+              "/",
+              "allow"
+            ],
+            [
+              "u",
+              "/foo/*",
+              "deny"
+            ]
+          ],
+          "u",
+          "/foo/bar"
+        ],
+        "expected": "deny"
+      },
+      {
+        "args": [
+          [
+            [
+              "*",
+              "/",
+              "allow"
+            ],
+            [
+              "u",
+              "/**/x/**/x/**/x/**/x/**/x/**/x/**/x/**/x/**/x/z",
+              "deny"
+            ]
+          ],
+          "u",
+          "/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x/x"
+        ],
+        "expected": "allow"
+      },
+      {
+        "args": [
+          [
+            [
+              "*",
+              "/**/a/**/b",
+              "deny"
+            ],
+            [
+              "*",
+              "/**/a/b",
+              "allow"
+            ]
+          ],
+          "u",
+          "/a/b"
+        ],
+        "expected": "allow"
+      }
+    ],
+    "reference": "def policy_rank(rules, user, path):\n    parts = []\n    for item in path.split('/'):\n        if item == '..':\n            if parts:\n                parts.pop()\n        elif item not in ('', '.'):\n            parts.append(item)\n    best = None\n    result = 'deny'\n    for subject, pattern, decision in rules:\n        if subject not in (user, '*'):\n            continue\n        tokens = [s for s in pattern.split('/') if s]\n        ends = {0}\n        for token in tokens:\n            if not ends:\n                break\n            if token == '**':\n                ends = set(range(min(ends), len(parts) + 1))\n            else:\n                ends = {i + 1 for i in ends if i < len(parts)\n                        and token in ('*', parts[i])}\n        if not ends:\n            continue\n        one = tokens.count('*')\n        many = tokens.count('**')\n        score = (len(tokens) - one - many, one, -many,\n                 subject == user, decision == 'deny')\n        if best is None or score > best:\n            best = score\n            result = decision\n    return result\n",
+    "wrong": "def policy_rank(rules, user, path):\n    parts = []\n    for item in path.split('/'):\n        if item == '..':\n            if parts:\n                parts.pop()\n        elif item not in ('', '.'):\n            parts.append(item)\n    best = None\n    result = 'deny'\n    for subject, pattern, decision in rules:\n        if subject not in (user, '*'):\n            continue\n        tokens = [s for s in pattern.split('/') if s]\n        ends = {0}\n        for token in tokens:\n            if not ends:\n                break\n            if token == '**':\n                ends = set(range(min(ends) + 1, len(parts) + 1))\n            else:\n                ends = {i + 1 for i in ends if i < len(parts)\n                        and token in ('*', parts[i])}\n        if not ends:\n            continue\n        one = tokens.count('*')\n        many = tokens.count('**')\n        score = (len(tokens) - one - many, one, -many,\n                 subject == user, decision == 'deny')\n        if best is None or score > best:\n            best = score\n            result = decision\n    return result\n"
+  },
+  {
+    "id": "fee-carry",
+    "type": "ambiguous",
+    "request": "Implement fee_carry(lines, bps) for a multi-currency ledger. A line [account, units, rate] has a string account, signed integer units and a positive integer rate in hundredths of a cent per unit. Positive units open a lot. Negative units cancel outstanding units of that account at their original rates, splitting lots when necessary. Use the examples to decide whether oldest or newest lots go first. Ignore the rate on cancellations. Raise ValueError if any cancellation exceeds that account's outstanding units. Zero units do nothing.\nAfter every line the total fee posted to that account must equal the fee on its remaining lots' combined value at bps / 10000, rounded to the nearest whole cent, halves up. Return the change in posted cents at each line, including zeros. Integer bps is in 0..10000. Use exact arithmetic. Individual quantities may exceed 10**16.",
+    "function": "fee_carry",
+    "starter_code": null,
+    "examples": [
+      {
+        "args": [
+          [
+            [
+              "a",
+              2,
+              100
+            ],
+            [
+              "a",
+              1,
+              400
+            ],
+            [
+              "a",
+              -1,
+              999
+            ]
+          ],
+          5000
+        ],
+        "expected": [
+          1,
+          2,
+          -2
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "a",
+              1,
+              100
+            ],
+            [
+              "b",
+              1,
+              100
+            ],
+            [
+              "a",
+              1,
+              100
+            ]
+          ],
+          5000
+        ],
+        "expected": [
+          1,
+          1,
+          0
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "a",
+              1,
+              100
+            ],
+            [
+              "a",
+              -2,
+              1
+            ]
+          ],
+          5000
+        ],
+        "raises": "ValueError"
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [],
+          5000
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          [
+            [
+              "x",
+              1,
+              99
+            ]
+          ],
+          5000
+        ],
+        "expected": [
+          0
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "x",
+              1,
+              50
+            ],
+            [
+              "x",
+              1,
+              50
+            ]
+          ],
+          5000
+        ],
+        "expected": [
+          0,
+          1
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "a",
+              5,
+              31
+            ],
+            [
+              "a",
+              -2,
+              100
+            ],
+            [
+              "a",
+              -3,
+              10
+            ]
+          ],
+          5000
+        ],
+        "expected": [
+          1,
+          -1,
+          0
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "a",
+              2,
+              150
+            ],
+            [
+              "b",
+              3,
+              90
+            ],
+            [
+              "a",
+              2,
+              90
+            ],
+            [
+              "a",
+              -3,
+              2
+            ],
+            [
+              "b",
+              -2,
+              1
+            ]
+          ],
+          3333
+        ],
+        "expected": [
+          1,
+          1,
+          1,
+          -2,
+          -1
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "a",
+              1,
+              100
+            ],
+            [
+              "b",
+              -1,
+              100
+            ]
+          ],
+          5000
+        ],
+        "raises": "ValueError"
+      },
+      {
+        "args": [
+          [
+            [
+              "a",
+              0,
+              1
+            ],
+            [
+              "a",
+              2,
+              250
+            ],
+            [
+              "a",
+              -2,
+              9
+            ]
+          ],
+          0
+        ],
+        "expected": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "a",
+              1,
+              50
+            ],
+            [
+              "a",
+              1,
+              49
+            ],
+            [
+              "a",
+              -2,
+              7
+            ]
+          ],
+          10000
+        ],
+        "expected": [
+          1,
+          0,
+          -1
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "a",
+              10000000000000001,
+              100
+            ],
+            [
+              "a",
+              -9999999999999999,
+              1
+            ]
+          ],
+          5000
+        ],
+        "expected": [
+          5000000000000001,
+          -5000000000000000
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "a",
+              1,
+              150
+            ],
+            [
+              "a",
+              -1,
+              20
+            ]
+          ],
+          3333
+        ],
+        "expected": [
+          0,
+          0
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "a",
+              3,
+              123
+            ],
+            [
+              "a",
+              2,
+              99
+            ],
+            [
+              "a",
+              -4,
+              1
+            ],
+            [
+              "a",
+              1,
+              77
+            ],
+            [
+              "a",
+              -2,
+              9
+            ]
+          ],
+          5000
+        ],
+        "expected": [
+          2,
+          1,
+          -2,
+          0,
+          -1
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "x",
+              1,
+              1
+            ],
+            [
+              "x",
+              -2,
+              8
+            ]
+          ],
+          0
+        ],
+        "raises": "ValueError"
+      },
+      {
+        "args": [
+          [
+            [
+              "a",
+              2,
+              199
+            ],
+            [
+              "a",
+              -1,
+              1
+            ],
+            [
+              "a",
+              -1,
+              1
+            ]
+          ],
+          5000
+        ],
+        "expected": [
+          2,
+          -1,
+          -1
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "a",
+              1,
+              100
+            ],
+            [
+              "a",
+              1,
+              200
+            ],
+            [
+              "a",
+              1,
+              300
+            ],
+            [
+              "a",
+              -2,
+              4
+            ]
+          ],
+          5000
+        ],
+        "expected": [
+          1,
+          1,
+          1,
+          -2
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "a",
+              10,
+              5
+            ],
+            [
+              "b",
+              1,
+              50
+            ],
+            [
+              "a",
+              -1,
+              3
+            ]
+          ],
+          9999
+        ],
+        "expected": [
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "reference": "def fee_carry(lines, bps):\n    from collections import defaultdict\n    lots = defaultdict(list)\n    totals = defaultdict(int)\n    posted = defaultdict(int)\n    changes = []\n    for key, units, rate in lines:\n        stack = lots[key]\n        if units > 0:\n            stack.append([units, rate])\n            totals[key] += units * rate\n        while units < 0:\n            if not stack:\n                raise ValueError()\n            remaining, original = stack[-1]\n            take = min(-units, remaining)\n            totals[key] -= take * original\n            units += take\n            stack[-1][0] -= take\n            if take == remaining:\n                stack.pop()\n        due = (totals[key] * bps + 500000) // 1000000\n        changes.append(due - posted[key])\n        posted[key] = due\n    return changes\n",
+    "wrong": "def fee_carry(lines, bps):\n    from collections import defaultdict\n    lots = defaultdict(list)\n    totals = defaultdict(int)\n    posted = defaultdict(int)\n    changes = []\n    for key, units, rate in lines:\n        stack = lots[key]\n        if units > 0:\n            stack.append([units, rate])\n            totals[key] += units * rate\n        while units < 0:\n            if not stack:\n                raise ValueError()\n            remaining, original = stack[-1]\n            take = min(-units, remaining)\n            totals[key] -= take * original\n            units += take\n            stack[-1][0] -= take\n            if take == remaining:\n                stack.pop()\n        due = (((totals[key] + 50) // 100) * 100 * bps + 500000) // 1000000\n        changes.append(due - posted[key])\n        posted[key] = due\n    return changes\n"
+  },
+  {
+    "id": "renewal-window",
+    "type": "bugfix",
+    "request": "Fix renewal_window(anchor, first, last, closed, step). Finance reports that rolled payments disappear at export boundaries and schedules drift. Generate nominal renewals every step months (positive integer) starting with anchor. Keep the original day number, clamped to each target month's last day. Roll each nominal date forward to the first open day on or after it. Saturdays, Sundays and dates in inclusive closure ranges [lo, hi] are closed. Ranges may overlap and arrive unsorted. Rolling never shifts the nominal schedule.\nReturn [[payment_date, [nominal_dates...]], ...] grouped by actual payment date, both levels chronological. Filter only actual dates to [first, last). Include nominal dates before first if they roll into the window. Empty or reversed windows return []. Dates are ISO YYYY-MM-DD, inputs in 1900..2100.",
+    "function": "renewal_window",
+    "starter_code": "def renewal_window(anchor, first, last, closed, step):\n    from datetime import date, timedelta\n    from calendar import monthrange\n    parse = date.fromisoformat\n    origin = parse(anchor)\n    low, high = parse(first), parse(last)\n    spans = sorted((parse(a), parse(b)) for a, b in closed)\n    month = origin.year * 12 + origin.month - 1\n    grouped = {}\n    while month < high.year * 12 + high.month:\n        year, index = divmod(month, 12)\n        limit = monthrange(year, index + 1)[1]\n        nominal = date(year, index + 1, min(origin.day, limit))\n        if nominal >= high:\n            break\n        actual = nominal\n        while actual < high:\n            if actual.weekday() >= 5:\n                actual += timedelta(days=7 - actual.weekday())\n                continue\n            end = max((b for a, b in spans if a <= actual <= b), default=None)\n            if end is None:\n                break\n            actual = end + timedelta(days=1)\n        if low <= nominal < high:\n            key = actual.isoformat()\n            grouped[key] = [nominal.isoformat()]\n        origin = nominal\n        month += step\n    return [[key, grouped[key]] for key in sorted(grouped)]\n",
+    "examples": [
+      {
+        "args": [
+          "2024-01-31",
+          "2024-02-01",
+          "2024-04-03",
+          [],
+          1
+        ],
+        "expected": [
+          [
+            "2024-02-29",
+            [
+              "2024-02-29"
+            ]
+          ],
+          [
+            "2024-04-01",
+            [
+              "2024-03-31"
+            ]
+          ]
+        ]
+      },
+      {
+        "args": [
+          "2024-06-01",
+          "2024-06-03",
+          "2024-06-05",
+          [],
+          1
+        ],
+        "expected": [
+          [
+            "2024-06-03",
+            [
+              "2024-06-01"
+            ]
+          ]
+        ]
+      },
+      {
+        "args": [
+          "2024-01-01",
+          "2024-01-01",
+          "2024-01-03",
+          [
+            [
+              "2024-01-01",
+              "2024-01-02"
+            ]
+          ],
+          1
+        ],
+        "expected": []
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          "2024-01-01",
+          "2024-03-01",
+          "2024-03-03",
+          [
+            [
+              "2024-01-01",
+              "2024-02-29"
+            ]
+          ],
+          1
+        ],
+        "expected": [
+          [
+            "2024-03-01",
+            [
+              "2024-01-01",
+              "2024-02-01",
+              "2024-03-01"
+            ]
+          ]
+        ]
+      },
+      {
+        "args": [
+          "2024-01-31",
+          "2024-02-28",
+          "2024-04-02",
+          [
+            [
+              "2024-02-29",
+              "2024-03-31"
+            ]
+          ],
+          1
+        ],
+        "expected": [
+          [
+            "2024-04-01",
+            [
+              "2024-02-29",
+              "2024-03-31"
+            ]
+          ]
+        ]
+      },
+      {
+        "args": [
+          "2023-12-30",
+          "2024-01-01",
+          "2024-09-01",
+          [],
+          2
+        ],
+        "expected": [
+          [
+            "2024-01-01",
+            [
+              "2023-12-30"
+            ]
+          ],
+          [
+            "2024-02-29",
+            [
+              "2024-02-29"
+            ]
+          ],
+          [
+            "2024-04-30",
+            [
+              "2024-04-30"
+            ]
+          ],
+          [
+            "2024-07-01",
+            [
+              "2024-06-30"
+            ]
+          ],
+          [
+            "2024-08-30",
+            [
+              "2024-08-30"
+            ]
+          ]
+        ]
+      },
+      {
+        "args": [
+          "2024-01-01",
+          "2024-01-01",
+          "2024-02-01",
+          [
+            [
+              "2024-01-06",
+              "2024-01-09"
+            ],
+            [
+              "2024-01-01",
+              "2024-01-05"
+            ],
+            [
+              "2024-01-05",
+              "2024-01-08"
+            ]
+          ],
+          1
+        ],
+        "expected": [
+          [
+            "2024-01-10",
+            [
+              "2024-01-01"
+            ]
+          ]
+        ]
+      },
+      {
+        "args": [
+          "2024-02-29",
+          "2025-01-01",
+          "2028-03-02",
+          [],
+          12
+        ],
+        "expected": [
+          [
+            "2025-02-28",
+            [
+              "2025-02-28"
+            ]
+          ],
+          [
+            "2026-03-02",
+            [
+              "2026-02-28"
+            ]
+          ],
+          [
+            "2027-03-01",
+            [
+              "2027-02-28"
+            ]
+          ],
+          [
+            "2028-02-29",
+            [
+              "2028-02-29"
+            ]
+          ]
+        ]
+      },
+      {
+        "args": [
+          "2024-04-30",
+          "2024-05-01",
+          "2024-07-04",
+          [],
+          1
+        ],
+        "expected": [
+          [
+            "2024-05-30",
+            [
+              "2024-05-30"
+            ]
+          ],
+          [
+            "2024-07-01",
+            [
+              "2024-06-30"
+            ]
+          ]
+        ]
+      },
+      {
+        "args": [
+          "2022-01-01",
+          "2022-02-01",
+          "2022-02-01",
+          [],
+          1
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          "2022-01-01",
+          "2022-05-01",
+          "2022-03-01",
+          [],
+          1
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          "2100-01-31",
+          "2100-02-01",
+          "2100-03-02",
+          [],
+          1
+        ],
+        "expected": [
+          [
+            "2100-02-01",
+            [
+              "2100-01-31"
+            ]
+          ],
+          [
+            "2100-03-01",
+            [
+              "2100-02-28"
+            ]
+          ]
+        ]
+      },
+      {
+        "args": [
+          "2024-05-31",
+          "2024-06-01",
+          "2024-06-04",
+          [
+            [
+              "2024-05-31",
+              "2024-05-31"
+            ]
+          ],
+          1
+        ],
+        "expected": [
+          [
+            "2024-06-03",
+            [
+              "2024-05-31"
+            ]
+          ]
+        ]
+      },
+      {
+        "args": [
+          "2024-06-01",
+          "2024-06-01",
+          "2024-06-03",
+          [],
+          1
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          "2024-01-31",
+          "2024-02-01",
+          "2024-04-01",
+          [],
+          13
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          "2024-02-10",
+          "2024-03-11",
+          "2024-03-12",
+          [
+            [
+              "2024-02-10",
+              "2024-03-10"
+            ]
+          ],
+          1
+        ],
+        "expected": [
+          [
+            "2024-03-11",
+            [
+              "2024-02-10",
+              "2024-03-10"
+            ]
+          ]
+        ]
+      },
+      {
+        "args": [
+          "2024-01-07",
+          "2023-12-01",
+          "2024-03-01",
+          [],
+          1
+        ],
+        "expected": [
+          [
+            "2024-01-08",
+            [
+              "2024-01-07"
+            ]
+          ],
+          [
+            "2024-02-07",
+            [
+              "2024-02-07"
+            ]
+          ]
+        ]
+      },
+      {
+        "args": [
+          "2000-01-31",
+          "2000-02-29",
+          "2000-05-01",
+          [],
+          1
+        ],
+        "expected": [
+          [
+            "2000-02-29",
+            [
+              "2000-02-29"
+            ]
+          ],
+          [
+            "2000-03-31",
+            [
+              "2000-03-31"
+            ]
+          ]
+        ]
+      }
+    ],
+    "reference": "def renewal_window(anchor, first, last, closed, step):\n    from datetime import date, timedelta\n    from calendar import monthrange\n    parse = date.fromisoformat\n    origin = parse(anchor)\n    low, high = parse(first), parse(last)\n    spans = sorted((parse(a), parse(b)) for a, b in closed)\n    month = origin.year * 12 + origin.month - 1\n    grouped = {}\n    while month < high.year * 12 + high.month:\n        year, index = divmod(month, 12)\n        limit = monthrange(year, index + 1)[1]\n        nominal = date(year, index + 1, min(origin.day, limit))\n        if nominal >= high:\n            break\n        actual = nominal\n        while actual < high:\n            if actual.weekday() >= 5:\n                actual += timedelta(days=7 - actual.weekday())\n                continue\n            end = max((b for a, b in spans if a <= actual <= b), default=None)\n            if end is None:\n                break\n            actual = end + timedelta(days=1)\n        if low <= actual < high:\n            key = actual.isoformat()\n            grouped.setdefault(key, []).append(nominal.isoformat())\n        month += step\n    return [[key, grouped[key]] for key in sorted(grouped)]\n",
+    "wrong": "def renewal_window(anchor, first, last, closed, step):\n    from datetime import date, timedelta\n    from calendar import monthrange\n    parse = date.fromisoformat\n    origin = parse(anchor)\n    low, high = parse(first), parse(last)\n    spans = sorted((parse(a), parse(b)) for a, b in closed)\n    month = origin.year * 12 + origin.month - 1\n    grouped = {}\n    while month < high.year * 12 + high.month:\n        year, index = divmod(month, 12)\n        limit = monthrange(year, index + 1)[1]\n        nominal = date(year, index + 1, min(origin.day, limit))\n        if nominal >= high:\n            break\n        actual = nominal\n        while actual < high:\n            if actual.weekday() >= 5:\n                actual += timedelta(days=7 - actual.weekday())\n                continue\n            end = max((b for a, b in spans if a <= actual <= b), default=None)\n            if end is None:\n                break\n            actual = end + timedelta(days=1)\n        if low <= actual < high:\n            key = actual.isoformat()\n            grouped[key] = [nominal.isoformat()]\n        month += step\n    return [[key, grouped[key]] for key in sorted(grouped)]\n"
+  },
+  {
+    "id": "config-fields",
+    "type": "bugfix",
+    "request": "Fix config_fields(text, values) in the deployment template engine. Escaped dollars and unused defaults sometimes trigger lookups. Return the expanded string. The values dictionary maps names to templates. A template contains ordinary characters, $$ for one literal dollar, and ${name} or ${name:-fallback}. A lone dollar is literal. Names are nonempty ASCII letters. A closing brace ends the innermost open expression and is literal at top level. A plain opening brace is always literal. Fallback is a template and may be empty or nested. Always check syntax in text and in any value template entered, even inside skipped branches. Invalid names or unclosed expressions raise ValueError.\nExpand a present name recursively. Use fallback only when missing or expanded to the empty string. Missing without fallback and cycles in evaluated references raise ValueError. Never look up skipped references or inspect unused values. Never rescan substituted output. Nesting and reference chains together stay below 50.",
+    "function": "config_fields",
+    "starter_code": "def config_fields(text, values):\n    cache = {}\n    active = set()\n    def resolve(name):\n        if name in active:\n            raise ValueError()\n        if name not in cache:\n            active.add(name)\n            cache[name] = parse(values[name], 0, False, True)[0]\n            active.remove(name)\n        return cache[name]\n\n    def parse(src, i, nested, evaluate):\n        out = []\n        while i < len(src):\n            if src[i] == '}' and nested:\n                return ''.join(out), i + 1\n            if src.startswith('$$', i) and not src.startswith('$$' + '{', i):\n                out.append('$')\n                i += 2\n            elif src.startswith('${', i):\n                i += 2\n                start = i\n                while i < len(src) and src[i].isascii() and src[i].isalpha():\n                    i += 1\n                name = src[start:i]\n                if not name or i >= len(src):\n                    raise ValueError()\n                present = evaluate and name in values\n                value = resolve(name) if present else ''\n                if src.startswith(':-', i):\n                    default, i = parse(src, i + 2, True, True)\n                    out.append(value if present else default)\n                elif src[i] == '}':\n                    if evaluate and not present:\n                        raise ValueError()\n                    out.append(value)\n                    i += 1\n                else:\n                    raise ValueError()\n            else:\n                out.append(src[i])\n                i += 1\n        if nested:\n            raise ValueError()\n        return ''.join(out), i\n    return parse(text, 0, False, True)[0]\n",
+    "examples": [
+      {
+        "args": [
+          "${a:-${b}}",
+          {
+            "a": "ok"
+          }
+        ],
+        "expected": "ok"
+      },
+      {
+        "args": [
+          "$$${a} $X",
+          {
+            "a": "${b}",
+            "b": "v"
+          }
+        ],
+        "expected": "$v $X"
+      },
+      {
+        "args": [
+          "${x}",
+          {
+            "x": "${x:-v}"
+          }
+        ],
+        "raises": "ValueError"
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          "${a:-x}",
+          {
+            "a": ""
+          }
+        ],
+        "expected": "x"
+      },
+      {
+        "args": [
+          "${a:-${b:-Y}}",
+          {
+            "a": "${e}",
+            "e": ""
+          }
+        ],
+        "expected": "Y"
+      },
+      {
+        "args": [
+          "${a:-${bad1}}",
+          {
+            "a": "OK"
+          }
+        ],
+        "raises": "ValueError"
+      },
+      {
+        "args": [
+          "${a:-${b}",
+          {
+            "a": "ok"
+          }
+        ],
+        "raises": "ValueError"
+      },
+      {
+        "args": [
+          "${a}",
+          {
+            "a": "${b}",
+            "b": "${a}"
+          }
+        ],
+        "raises": "ValueError"
+      },
+      {
+        "args": [
+          "${missing}",
+          {}
+        ],
+        "raises": "ValueError"
+      },
+      {
+        "args": [
+          "x}${a:-}y",
+          {}
+        ],
+        "expected": "x}y"
+      },
+      {
+        "args": [
+          "${a:-${a}}",
+          {
+            "a": "V"
+          }
+        ],
+        "expected": "V"
+      },
+      {
+        "args": [
+          "${a}${a}",
+          {
+            "a": "$$",
+            "b": "${"
+          }
+        ],
+        "expected": "$$"
+      },
+      {
+        "args": [
+          "${a}${b}",
+          {
+            "a": "$",
+            "b": "{c}",
+            "c": "V"
+          }
+        ],
+        "expected": "${c}"
+      },
+      {
+        "args": [
+          "${a:-${b:-${c}}}",
+          {
+            "b": "",
+            "c": "z"
+          }
+        ],
+        "expected": "z"
+      },
+      {
+        "args": [
+          "${é}",
+          {
+            "é": "x"
+          }
+        ],
+        "raises": "ValueError"
+      },
+      {
+        "args": [
+          "${a:-${b:-${c}}}",
+          {
+            "a": "yes",
+            "b": "${b}"
+          }
+        ],
+        "expected": "yes"
+      },
+      {
+        "args": [
+          "a$${x}b",
+          {}
+        ],
+        "expected": "a${x}b"
+      },
+      {
+        "args": [
+          "${a:-${b}}",
+          {
+            "a": ""
+          }
+        ],
+        "raises": "ValueError"
+      }
+    ],
+    "reference": "def config_fields(text, values):\n    cache = {}\n    active = set()\n    def resolve(name):\n        if name in active:\n            raise ValueError()\n        if name not in cache:\n            active.add(name)\n            cache[name] = parse(values[name], 0, False, True)[0]\n            active.remove(name)\n        return cache[name]\n\n    def parse(src, i, nested, evaluate):\n        out = []\n        while i < len(src):\n            if src[i] == '}' and nested:\n                return ''.join(out), i + 1\n            if src.startswith('$$', i):\n                out.append('$')\n                i += 2\n            elif src.startswith('${', i):\n                i += 2\n                start = i\n                while i < len(src) and src[i].isascii() and src[i].isalpha():\n                    i += 1\n                name = src[start:i]\n                if not name or i >= len(src):\n                    raise ValueError()\n                present = evaluate and name in values\n                value = resolve(name) if present else ''\n                if src.startswith(':-', i):\n                    default, i = parse(src, i + 2, True, evaluate and not value)\n                    out.append(value or default)\n                elif src[i] == '}':\n                    if evaluate and not present:\n                        raise ValueError()\n                    out.append(value)\n                    i += 1\n                else:\n                    raise ValueError()\n            else:\n                out.append(src[i])\n                i += 1\n        if nested:\n            raise ValueError()\n        return ''.join(out), i\n    return parse(text, 0, False, True)[0]\n",
+    "wrong": "def config_fields(text, values):\n    cache = {}\n    active = set()\n    def resolve(name):\n        if name in active:\n            raise ValueError()\n        if name not in cache:\n            active.add(name)\n            cache[name] = parse(values[name], 0, False, True)[0]\n            active.remove(name)\n        return cache[name]\n\n    def parse(src, i, nested, evaluate):\n        out = []\n        while i < len(src):\n            if src[i] == '}' and nested:\n                return ''.join(out), i + 1\n            if src.startswith('$$', i):\n                out.append('$')\n                i += 2\n            elif src.startswith('${', i):\n                i += 2\n                start = i\n                while i < len(src) and src[i].isascii() and src[i].isalpha():\n                    i += 1\n                name = src[start:i]\n                if not name or i >= len(src):\n                    raise ValueError()\n                present = evaluate and name in values\n                value = resolve(name) if present else ''\n                if src.startswith(':-', i):\n                    default, i = parse(src, i + 2, True, evaluate and not present)\n                    out.append(value if present else default)\n                elif src[i] == '}':\n                    if evaluate and not present:\n                        raise ValueError()\n                    out.append(value)\n                    i += 1\n                else:\n                    raise ValueError()\n            else:\n                out.append(src[i])\n                i += 1\n        if nested:\n            raise ValueError()\n        return ''.join(out), i\n    return parse(text, 0, False, True)[0]\n"
+  },
+  {
+    "id": "overlay-delete",
+    "type": "bugfix",
+    "request": "Fix overlay_delete(layers). The settings importer loses nested defaults and mishandles ordered edits after a deletion. Start with {}. Apply JSON object layers in order. At each key null deletes, an ordinary object recursively patches the old object (or {} for nonobjects), and every other value replaces literally, arrays included. Keep empty containers. Return the result.\nAt any key a patch object containing only '$edit' instead edits a list of records with unique string id fields. Missing target means []. Raise ValueError if the existing target is not such a list. Execute edits sequentially. ['drop', id] removes if present. ['put', id, patch] recursively patches the existing record in place or appends a new one starting with only its id. The patch excludes id. ['after', id, anchor] moves an existing record immediately after another existing record, or to the front for a null anchor. Self moves of existing records do nothing. Missing move participants raise ValueError. Edit forms are valid. Direct array replacements stay literal until edited.",
+    "function": "overlay_delete",
+    "starter_code": "def overlay_delete(layers):\n    def patch(old, changes):\n        result = dict(old) if isinstance(old, dict) else {}\n        for key, value in changes.items():\n            if value is None:\n                result.pop(key, None)\n            elif isinstance(value, dict) and set(value) == {'$edit'}:\n                result[key] = edit(result.get(key, []), value['$edit'])\n            elif isinstance(value, dict):\n                result[key] = patch({}, value)\n            else:\n                result[key] = value\n        return result\n\n    def edit(old, commands):\n        if not isinstance(old, list):\n            raise ValueError()\n        records = {}\n        for item in old:\n            if not isinstance(item, dict) or not isinstance(item.get('id'), str):\n                raise ValueError()\n            if item['id'] in records:\n                raise ValueError()\n            records[item['id']] = item\n        order = list(records)\n        for verb, key, *args in commands:\n            if verb == 'drop':\n                if key in records:\n                    order.remove(key)\n                    records[key] = {'id': key}\n            elif verb == 'put':\n                if key not in records:\n                    order.append(key)\n                records[key] = patch(records.get(key, {'id': key}), args[0])\n            else:\n                anchor = args[0]\n                if key not in records or (anchor is not None and anchor not in records):\n                    raise ValueError()\n                if key == anchor:\n                    continue\n                pos = 0 if anchor is None else order.index(anchor) + 1\n                order.remove(key)\n                order.insert(pos, key)\n        return [records[k] for k in order]\n\n    result = {}\n    for layer in layers:\n        result = patch(result, layer)\n    return result\n",
+    "examples": [
+      {
+        "args": [
+          [
+            {
+              "r": [
+                {
+                  "id": "x",
+                  "v": 1
+                },
+                {
+                  "id": "y",
+                  "v": 2
+                },
+                {
+                  "id": "z",
+                  "v": 3
+                }
+              ]
+            },
+            {
+              "r": {
+                "$edit": [
+                  [
+                    "drop",
+                    "y"
+                  ],
+                  [
+                    "put",
+                    "y",
+                    {
+                      "a": null
+                    }
+                  ]
+                ]
+              }
+            }
+          ]
+        ],
+        "expected": {
+          "r": [
+            {
+              "id": "x",
+              "v": 1
+            },
+            {
+              "id": "z",
+              "v": 3
+            },
+            {
+              "id": "y"
+            }
+          ]
+        }
+      },
+      {
+        "args": [
+          [
+            {
+              "s": {
+                "a": 1
+              }
+            },
+            {
+              "s": {
+                "b": 2
+              }
+            }
+          ]
+        ],
+        "expected": {
+          "s": {
+            "a": 1,
+            "b": 2
+          }
+        }
+      },
+      {
+        "args": [
+          [
+            {
+              "r": {
+                "$edit": [
+                  [
+                    "after",
+                    "x",
+                    null
+                  ]
+                ]
+              }
+            }
+          ]
+        ],
+        "raises": "ValueError"
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          [
+            {
+              "r": [
+                {
+                  "id": "x",
+                  "v": 1
+                },
+                {
+                  "id": "y",
+                  "v": 2
+                },
+                {
+                  "id": "z",
+                  "v": 3
+                }
+              ]
+            },
+            {
+              "r": {
+                "$edit": [
+                  [
+                    "after",
+                    "x",
+                    "y"
+                  ]
+                ]
+              }
+            }
+          ]
+        ],
+        "expected": {
+          "r": [
+            {
+              "id": "y",
+              "v": 2
+            },
+            {
+              "id": "x",
+              "v": 1
+            },
+            {
+              "id": "z",
+              "v": 3
+            }
+          ]
+        }
+      },
+      {
+        "args": [
+          [
+            {
+              "r": [
+                {
+                  "id": "x",
+                  "v": 1
+                },
+                {
+                  "id": "y",
+                  "v": 2
+                },
+                {
+                  "id": "z",
+                  "v": 3
+                }
+              ]
+            },
+            {
+              "r": {
+                "$edit": [
+                  [
+                    "after",
+                    "z",
+                    null
+                  ],
+                  [
+                    "after",
+                    "z",
+                    "x"
+                  ]
+                ]
+              }
+            }
+          ]
+        ],
+        "expected": {
+          "r": [
+            {
+              "id": "x",
+              "v": 1
+            },
+            {
+              "id": "z",
+              "v": 3
+            },
+            {
+              "id": "y",
+              "v": 2
+            }
+          ]
+        }
+      },
+      {
+        "args": [
+          [
+            {
+              "r": [
+                {
+                  "id": "x",
+                  "v": 1
+                },
+                {
+                  "id": "y",
+                  "v": 2
+                },
+                {
+                  "id": "z",
+                  "v": 3
+                }
+              ]
+            },
+            {
+              "r": {
+                "$edit": [
+                  [
+                    "after",
+                    "y",
+                    "y"
+                  ],
+                  [
+                    "drop",
+                    "u"
+                  ]
+                ]
+              }
+            }
+          ]
+        ],
+        "expected": {
+          "r": [
+            {
+              "id": "x",
+              "v": 1
+            },
+            {
+              "id": "y",
+              "v": 2
+            },
+            {
+              "id": "z",
+              "v": 3
+            }
+          ]
+        }
+      },
+      {
+        "args": [
+          [
+            {
+              "r": [
+                {
+                  "id": "x",
+                  "v": 1
+                },
+                {
+                  "id": "x",
+                  "v": 1
+                }
+              ]
+            },
+            {
+              "r": {
+                "$edit": []
+              }
+            }
+          ]
+        ],
+        "raises": "ValueError"
+      },
+      {
+        "args": [
+          [
+            {
+              "r": {}
+            },
+            {
+              "r": {
+                "$edit": []
+              }
+            }
+          ]
+        ],
+        "raises": "ValueError"
+      },
+      {
+        "args": [
+          [
+            {
+              "r": [
+                {}
+              ]
+            },
+            {
+              "r": {
+                "$edit": []
+              }
+            }
+          ]
+        ],
+        "raises": "ValueError"
+      },
+      {
+        "args": [
+          [
+            {
+              "r": [
+                null,
+                {
+                  "a": null
+                }
+              ]
+            }
+          ]
+        ],
+        "expected": {
+          "r": [
+            null,
+            {
+              "a": null
+            }
+          ]
+        }
+      },
+      {
+        "args": [
+          [
+            {
+              "x": 5
+            },
+            {
+              "x": {
+                "n": null
+              }
+            }
+          ]
+        ],
+        "expected": {
+          "x": {}
+        }
+      },
+      {
+        "args": [
+          [
+            {
+              "r": {
+                "$edit": [
+                  [
+                    "put",
+                    "x",
+                    {
+                      "sub": {
+                        "$edit": [
+                          [
+                            "put",
+                            "a",
+                            {
+                              "x": 1
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  ]
+                ]
+              }
+            },
+            {
+              "r": {
+                "$edit": [
+                  [
+                    "put",
+                    "x",
+                    {
+                      "sub": {
+                        "$edit": [
+                          [
+                            "put",
+                            "a",
+                            {
+                              "x": null
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  ]
+                ]
+              }
+            }
+          ]
+        ],
+        "expected": {
+          "r": [
+            {
+              "id": "x",
+              "sub": [
+                {
+                  "id": "a"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "args": [
+          [
+            {
+              "r": [
+                {
+                  "id": "x",
+                  "v": 1
+                },
+                {
+                  "id": "y",
+                  "v": 2
+                },
+                {
+                  "id": "z",
+                  "v": 3
+                }
+              ]
+            },
+            {
+              "r": {
+                "$edit": [
+                  [
+                    "drop",
+                    "x"
+                  ],
+                  [
+                    "after",
+                    "y",
+                    "x"
+                  ]
+                ]
+              }
+            }
+          ]
+        ],
+        "raises": "ValueError"
+      },
+      {
+        "args": [
+          [
+            {
+              "r": [
+                {
+                  "id": "x",
+                  "v": 1
+                },
+                {
+                  "id": "y",
+                  "v": 2
+                },
+                {
+                  "id": "z",
+                  "v": 3
+                }
+              ]
+            },
+            {
+              "r": null
+            },
+            {
+              "r": {
+                "$edit": [
+                  [
+                    "put",
+                    "z",
+                    {}
+                  ]
+                ]
+              }
+            }
+          ]
+        ],
+        "expected": {
+          "r": [
+            {
+              "id": "z"
+            }
+          ]
+        }
+      },
+      {
+        "args": [
+          []
+        ],
+        "expected": {}
+      },
+      {
+        "args": [
+          [
+            {
+              "r": [
+                {
+                  "id": 2
+                }
+              ]
+            },
+            {
+              "r": {
+                "$edit": []
+              }
+            }
+          ]
+        ],
+        "raises": "ValueError"
+      },
+      {
+        "args": [
+          [
+            {
+              "a": {
+                "$edit": [],
+                "n": 1
+              }
+            }
+          ]
+        ],
+        "expected": {
+          "a": {
+            "$edit": [],
+            "n": 1
+          }
+        }
+      },
+      {
+        "args": [
+          [
+            {
+              "r": [
+                {
+                  "id": "x",
+                  "v": 1
+                },
+                {
+                  "id": "y",
+                  "v": 2
+                },
+                {
+                  "id": "z",
+                  "v": 3
+                }
+              ]
+            },
+            {
+              "r": {
+                "$edit": [
+                  [
+                    "put",
+                    "x",
+                    {
+                      "v": null
+                    }
+                  ],
+                  [
+                    "after",
+                    "x",
+                    "y"
+                  ],
+                  [
+                    "drop",
+                    "z"
+                  ]
+                ]
+              }
+            }
+          ]
+        ],
+        "expected": {
+          "r": [
+            {
+              "id": "y",
+              "v": 2
+            },
+            {
+              "id": "x"
+            }
+          ]
+        }
+      }
+    ],
+    "reference": "def overlay_delete(layers):\n    def patch(old, changes):\n        result = dict(old) if isinstance(old, dict) else {}\n        for key, value in changes.items():\n            if value is None:\n                result.pop(key, None)\n            elif isinstance(value, dict) and set(value) == {'$edit'}:\n                result[key] = edit(result.get(key, []), value['$edit'])\n            elif isinstance(value, dict):\n                result[key] = patch(result.get(key), value)\n            else:\n                result[key] = value\n        return result\n\n    def edit(old, commands):\n        if not isinstance(old, list):\n            raise ValueError()\n        records = {}\n        for item in old:\n            if not isinstance(item, dict) or not isinstance(item.get('id'), str):\n                raise ValueError()\n            if item['id'] in records:\n                raise ValueError()\n            records[item['id']] = item\n        order = list(records)\n        for verb, key, *args in commands:\n            if verb == 'drop':\n                if key in records:\n                    order.remove(key)\n                    del records[key]\n            elif verb == 'put':\n                if key not in records:\n                    order.append(key)\n                records[key] = patch(records.get(key, {'id': key}), args[0])\n            else:\n                anchor = args[0]\n                if key not in records or (anchor is not None and anchor not in records):\n                    raise ValueError()\n                if key == anchor:\n                    continue\n                order.remove(key)\n                pos = 0 if anchor is None else order.index(anchor) + 1\n                order.insert(pos, key)\n        return [records[k] for k in order]\n\n    result = {}\n    for layer in layers:\n        result = patch(result, layer)\n    return result\n",
+    "wrong": "def overlay_delete(layers):\n    def patch(old, changes):\n        result = dict(old) if isinstance(old, dict) else {}\n        for key, value in changes.items():\n            if value is None:\n                result.pop(key, None)\n            elif isinstance(value, dict) and set(value) == {'$edit'}:\n                result[key] = edit(result.get(key, []), value['$edit'])\n            elif isinstance(value, dict):\n                result[key] = patch(result.get(key), value)\n            else:\n                result[key] = value\n        return result\n\n    def edit(old, commands):\n        if not isinstance(old, list):\n            raise ValueError()\n        records = {}\n        for item in old:\n            if not isinstance(item, dict) or not isinstance(item.get('id'), str):\n                raise ValueError()\n            if item['id'] in records:\n                raise ValueError()\n            records[item['id']] = item\n        order = list(records)\n        for verb, key, *args in commands:\n            if verb == 'drop':\n                if key in records:\n                    order.remove(key)\n                    del records[key]\n            elif verb == 'put':\n                if key not in records:\n                    order.append(key)\n                records[key] = patch(records.get(key, {'id': key}), args[0])\n            else:\n                anchor = args[0]\n                if key not in records or (anchor is not None and anchor not in records):\n                    raise ValueError()\n                if key == anchor:\n                    continue\n                pos = 0 if anchor is None else order.index(anchor) + 1\n                order.remove(key)\n                order.insert(pos, key)\n        return [records[k] for k in order]\n\n    result = {}\n    for layer in layers:\n        result = patch(result, layer)\n    return result\n"
+  },
+  {
+    "id": "credit-reversal",
+    "type": "stateful",
+    "request": "Implement credit_reversal(ops) for prepaid credits. Start empty. Process [t, verb, ...] by nondecreasing integer time, ties in list order. Return a list with one [available, held] pair after each operation. Amounts are positive integers. A [t, 'grant', amount, expiry] creates a lot available while t < expiry, expiry > t.\n[t, 'hold', id, amount, until] reserves available units earliest expiry first, ties by grant order. IDs are unique strings, until > t. If insufficient, reserve nothing. Reserved units stay held and capturable even past lot expiry. Before each operation release all holds with until <= t. Released units return to their original lots only if still valid.\n[t, 'capture', id, amount] converts up to that many reserved units to a payment under the same ID in reservation order. Keep any residual hold. [t, 'cancel', id] releases its residual hold. [t, 'undo', id, amount] reverses up to that many unreversed captured units, newest first across all captures for this ID and in reverse order within each capture. Count expired units towards reversal, restoring nothing for them. Restore valid units to their original lots as available. Payments remain reversible after cancellation or hold timeout. Unknown or inapplicable operations have no effect.",
+    "function": "credit_reversal",
+    "starter_code": null,
+    "examples": [
+      {
+        "args": [
+          [
+            [
+              0,
+              "grant",
+              6,
+              9
+            ],
+            [
+              1,
+              "hold",
+              "a",
+              5,
+              7
+            ],
+            [
+              2,
+              "capture",
+              "a",
+              3
+            ],
+            [
+              3,
+              "cancel",
+              "a"
+            ],
+            [
+              4,
+              "undo",
+              "a",
+              2
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            6,
+            0
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            0
+          ],
+          [
+            5,
+            0
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              0,
+              "grant",
+              3,
+              2
+            ],
+            [
+              1,
+              "hold",
+              "a",
+              3,
+              5
+            ],
+            [
+              2,
+              "capture",
+              "a",
+              1
+            ],
+            [
+              4,
+              "undo",
+              "a",
+              1
+            ],
+            [
+              5,
+              "cancel",
+              "a"
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            3,
+            0
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              0,
+              "grant",
+              2,
+              6
+            ],
+            [
+              1,
+              "hold",
+              "x",
+              3,
+              4
+            ],
+            [
+              2,
+              "capture",
+              "x",
+              1
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            2,
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            2,
+            0
+          ]
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          []
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          [
+            [
+              0,
+              "undo",
+              "z",
+              5
+            ],
+            [
+              0,
+              "cancel",
+              "q"
+            ],
+            [
+              0,
+              "capture",
+              "r",
+              2
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              0,
+              "grant",
+              3,
+              3
+            ],
+            [
+              0,
+              "grant",
+              4,
+              8
+            ],
+            [
+              0,
+              "hold",
+              "x",
+              6,
+              6
+            ],
+            [
+              1,
+              "capture",
+              "x",
+              5
+            ],
+            [
+              3,
+              "undo",
+              "x",
+              1
+            ],
+            [
+              4,
+              "undo",
+              "x",
+              3
+            ],
+            [
+              6,
+              "undo",
+              "x",
+              1
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            3,
+            0
+          ],
+          [
+            7,
+            0
+          ],
+          [
+            1,
+            6
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            4,
+            0
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              0,
+              "grant",
+              4,
+              9
+            ],
+            [
+              0,
+              "grant",
+              2,
+              2
+            ],
+            [
+              1,
+              "hold",
+              "a",
+              4,
+              6
+            ],
+            [
+              1,
+              "capture",
+              "a",
+              1
+            ],
+            [
+              1,
+              "capture",
+              "a",
+              3
+            ],
+            [
+              2,
+              "undo",
+              "a",
+              2
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            4,
+            0
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            4,
+            0
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              0,
+              "grant",
+              3,
+              6
+            ],
+            [
+              0,
+              "hold",
+              "a",
+              2,
+              2
+            ],
+            [
+              2,
+              "hold",
+              "b",
+              3,
+              9
+            ],
+            [
+              2,
+              "capture",
+              "b",
+              4
+            ],
+            [
+              2,
+              "undo",
+              "b",
+              9
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            3,
+            0
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            3,
+            0
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              0,
+              "grant",
+              5,
+              4
+            ],
+            [
+              0,
+              "hold",
+              "a",
+              2,
+              5
+            ],
+            [
+              1,
+              "hold",
+              "b",
+              3,
+              4
+            ],
+            [
+              4,
+              "cancel",
+              "a"
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            5,
+            0
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            0,
+            5
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              0,
+              "grant",
+              4,
+              8
+            ],
+            [
+              0,
+              "hold",
+              "a",
+              4,
+              2
+            ],
+            [
+              1,
+              "capture",
+              "a",
+              3
+            ],
+            [
+              2,
+              "capture",
+              "a",
+              1
+            ],
+            [
+              3,
+              "undo",
+              "a",
+              4
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            4,
+            0
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            4,
+            0
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              0,
+              "grant",
+              4,
+              8
+            ],
+            [
+              0,
+              "hold",
+              "a",
+              4,
+              5
+            ],
+            [
+              1,
+              "capture",
+              "a",
+              2
+            ],
+            [
+              1,
+              "undo",
+              "a",
+              1
+            ],
+            [
+              2,
+              "hold",
+              "b",
+              1,
+              4
+            ],
+            [
+              2,
+              "cancel",
+              "a"
+            ],
+            [
+              4,
+              "cancel",
+              "b"
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            4,
+            0
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            3,
+            0
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              0,
+              "grant",
+              4,
+              5
+            ],
+            [
+              0,
+              "hold",
+              "a",
+              3,
+              3
+            ],
+            [
+              2,
+              "capture",
+              "a",
+              2
+            ],
+            [
+              3,
+              "undo",
+              "a",
+              1
+            ],
+            [
+              4,
+              "undo",
+              "a",
+              5
+            ],
+            [
+              5,
+              "undo",
+              "a",
+              1
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            4,
+            0
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            0
+          ],
+          [
+            4,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              0,
+              "grant",
+              2,
+              3
+            ],
+            [
+              0,
+              "grant",
+              3,
+              7
+            ],
+            [
+              0,
+              "hold",
+              "a",
+              4,
+              9
+            ],
+            [
+              3,
+              "capture",
+              "a",
+              2
+            ],
+            [
+              3,
+              "cancel",
+              "a"
+            ],
+            [
+              4,
+              "undo",
+              "a",
+              2
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            2,
+            0
+          ],
+          [
+            5,
+            0
+          ],
+          [
+            1,
+            4
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            0
+          ],
+          [
+            3,
+            0
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              0,
+              "grant",
+              4,
+              8
+            ],
+            [
+              0,
+              "grant",
+              2,
+              3
+            ],
+            [
+              0,
+              "hold",
+              "a",
+              5,
+              6
+            ],
+            [
+              1,
+              "capture",
+              "a",
+              3
+            ],
+            [
+              2,
+              "undo",
+              "a",
+              2
+            ],
+            [
+              3,
+              "cancel",
+              "a"
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            4,
+            0
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            4,
+            0
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              0,
+              "grant",
+              4,
+              3
+            ],
+            [
+              1,
+              "hold",
+              "a",
+              3,
+              4
+            ],
+            [
+              1,
+              "grant",
+              2,
+              7
+            ],
+            [
+              2,
+              "hold",
+              "b",
+              3,
+              5
+            ],
+            [
+              4,
+              "capture",
+              "b",
+              1
+            ],
+            [
+              5,
+              "undo",
+              "b",
+              1
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            4,
+            0
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            0,
+            6
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            2,
+            0
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              0,
+              "grant",
+              1,
+              2
+            ],
+            [
+              0,
+              "grant",
+              2,
+              4
+            ],
+            [
+              0,
+              "grant",
+              3,
+              9
+            ],
+            [
+              1,
+              "hold",
+              "a",
+              6,
+              5
+            ],
+            [
+              1,
+              "capture",
+              "a",
+              3
+            ],
+            [
+              2,
+              "capture",
+              "a",
+              3
+            ],
+            [
+              4,
+              "undo",
+              "a",
+              4
+            ],
+            [
+              5,
+              "undo",
+              "a",
+              4
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            0
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            0,
+            6
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            3,
+            0
+          ],
+          [
+            3,
+            0
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              0,
+              "grant",
+              3,
+              4
+            ],
+            [
+              0,
+              "hold",
+              "a",
+              4,
+              8
+            ],
+            [
+              1,
+              "grant",
+              6,
+              9
+            ],
+            [
+              1,
+              "capture",
+              "a",
+              2
+            ],
+            [
+              1,
+              "undo",
+              "a",
+              1
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            3,
+            0
+          ],
+          [
+            3,
+            0
+          ],
+          [
+            9,
+            0
+          ],
+          [
+            9,
+            0
+          ],
+          [
+            9,
+            0
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              0,
+              "grant",
+              7,
+              11
+            ],
+            [
+              0,
+              "hold",
+              "a",
+              4,
+              3
+            ],
+            [
+              0,
+              "hold",
+              "b",
+              2,
+              3
+            ],
+            [
+              1,
+              "capture",
+              "b",
+              1
+            ],
+            [
+              3,
+              "hold",
+              "c",
+              7,
+              4
+            ],
+            [
+              3,
+              "undo",
+              "b",
+              1
+            ],
+            [
+              3,
+              "cancel",
+              "c"
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            7,
+            0
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            1,
+            6
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            7,
+            0
+          ],
+          [
+            7,
+            0
+          ]
+        ]
+      }
+    ],
+    "reference": "def credit_reversal(ops):\n    lots, holds, paid, result = [], {}, {}, []\n    def move(source, target, amount, reverse=False):\n        index = -1 if reverse else 0\n        while source and amount:\n            lot, units = source[index]\n            take = min(units, amount)\n            if target is None:\n                if lot[0] > t:\n                    lot[2] += take\n            else:\n                target.append([lot, take])\n            amount -= take\n            if take == units:\n                source.pop(index)\n            else:\n                source[index][1] -= take\n\n    for t, verb, key, *args in ops:\n        for name, (end, parts) in list(holds.items()):\n            if end <= t or (verb == 'cancel' and key == name):\n                move(parts, None, sum(p[1] for p in parts))\n                del holds[name]\n        if verb == 'grant':\n            lots.append([args[0], len(lots), key])\n        elif verb == 'hold':\n            amount, end = args\n            live = sorted(p for p in lots if p[0] > t and p[2])\n            if sum(p[2] for p in live) >= amount:\n                parts = []\n                holds[key] = (end, parts)\n                for lot in live:\n                    take = min(lot[2], amount)\n                    parts.append([lot, take])\n                    lot[2] -= take\n                    amount -= take\n                    if not amount:\n                        break\n        elif verb == 'capture' and key in holds:\n            move(holds[key][1], paid.setdefault(key, []), args[0])\n        elif verb == 'undo':\n            move(paid.get(key, []), None, args[0], True)\n        available = sum(p[2] for p in lots if p[0] > t)\n        held = sum(n for end, parts in holds.values() for lot, n in parts)\n        result.append([available, held])\n    return result\n",
+    "wrong": "def credit_reversal(ops):\n    lots, holds, paid, result = [], {}, {}, []\n    def move(source, target, amount, reverse=False):\n        index = -1 if reverse else 0\n        while source and amount:\n            lot, units = source[index]\n            take = min(units, amount)\n            if target is None:\n                if lot[0] > t:\n                    lot[2] += take\n            else:\n                target.append([lot, take])\n            amount -= take\n            if take == units:\n                source.pop(index)\n            else:\n                source[index][1] -= take\n\n    for t, verb, key, *args in ops:\n        for name, (end, parts) in list(holds.items()):\n            if end <= t or (verb == 'cancel' and key == name):\n                move(parts, None, sum(p[1] for p in parts))\n                del holds[name]\n        if verb == 'grant':\n            lots.append([args[0], len(lots), key])\n        elif verb == 'hold':\n            amount, end = args\n            live = sorted(p for p in lots if p[0] > t and p[2])\n            if sum(p[2] for p in live) >= amount:\n                parts = []\n                holds[key] = (end, parts)\n                for lot in live:\n                    take = min(lot[2], amount)\n                    parts.append([lot, take])\n                    lot[2] -= take\n                    amount -= take\n                    if not amount:\n                        break\n        elif verb == 'capture' and key in holds:\n            move(holds[key][1], paid.setdefault(key, []), args[0])\n        elif verb == 'undo':\n            move(paid.get(key, []), None, args[0], False)\n        available = sum(p[2] for p in lots if p[0] > t)\n        held = sum(n for end, parts in holds.values() for lot, n in parts)\n        result.append([available, held])\n    return result\n"
+  },
+  {
+    "id": "lease-queue",
+    "type": "stateful",
+    "request": "Implement lease_queue(ops) for a FIFO queue. Start empty. Integer times never decrease. Before each operation process every event due by t in chronological order, ties by lease token ascending. Each event appends its job to the ready tail. Use the original deadlines even after long gaps. Process operations at equal t in input order.\n[t, 'push', job, limit, delay] appends a string ID unless ready, leased or waiting. Positive limit counts successful takes for this job. [t, 'take', ttl] leases the head until t+ttl and returns [job, token, attempt] or null when empty. Attempt starts at 1 per job. Tokens start at 1 globally and advance only on successful takes. [t, 'extend', token, seconds] adds to the live deadline. [t, 'ack', token] removes a live job. [t, 'fail', token] ends a live lease immediately. Ignore stale tokens.\nAt failure or lease expiry (including equality), remove the job if its attempt limit was reached. Otherwise it waits until lease end (failure time for fail) plus delay * 2**(attempt-1), then rejoins via the event rule. Zero delay rejoins before the next operation. Removed IDs can be pushed anew. Durations are positive integers except delay may be zero. Return only take results, in order.",
+    "function": "lease_queue",
+    "starter_code": null,
+    "examples": [
+      {
+        "args": [
+          [
+            [
+              0,
+              "push",
+              "a",
+              2,
+              1
+            ],
+            [
+              0,
+              "take",
+              2
+            ],
+            [
+              2,
+              "take",
+              1
+            ],
+            [
+              3,
+              "take",
+              1
+            ],
+            [
+              4,
+              "take",
+              1
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            "a",
+            1,
+            1
+          ],
+          null,
+          [
+            "a",
+            2,
+            2
+          ],
+          null
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              0,
+              "push",
+              "a",
+              3,
+              2
+            ],
+            [
+              0,
+              "take",
+              9
+            ],
+            [
+              1,
+              "fail",
+              1
+            ],
+            [
+              2,
+              "take",
+              2
+            ],
+            [
+              3,
+              "take",
+              2
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            "a",
+            1,
+            1
+          ],
+          null,
+          [
+            "a",
+            2,
+            2
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              0,
+              "take",
+              1
+            ],
+            [
+              1,
+              "push",
+              "x",
+              1,
+              0
+            ],
+            [
+              1,
+              "take",
+              1
+            ],
+            [
+              1,
+              "extend",
+              1,
+              3
+            ],
+            [
+              2,
+              "ack",
+              1
+            ],
+            [
+              3,
+              "push",
+              "x",
+              1,
+              0
+            ],
+            [
+              3,
+              "take",
+              1
+            ]
+          ]
+        ],
+        "expected": [
+          null,
+          [
+            "x",
+            1,
+            1
+          ],
+          [
+            "x",
+            2,
+            1
+          ]
+        ]
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          []
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          [
+            [
+              0,
+              "push",
+              "a",
+              2,
+              3
+            ],
+            [
+              1,
+              "take",
+              2
+            ],
+            [
+              9,
+              "take",
+              1
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            "a",
+            1,
+            1
+          ],
+          [
+            "a",
+            2,
+            2
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              0,
+              "push",
+              "z",
+              2,
+              4
+            ],
+            [
+              0,
+              "push",
+              "a",
+              2,
+              1
+            ],
+            [
+              0,
+              "take",
+              1
+            ],
+            [
+              0,
+              "take",
+              4
+            ],
+            [
+              9,
+              "take",
+              2
+            ],
+            [
+              9,
+              "take",
+              2
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            "z",
+            1,
+            1
+          ],
+          [
+            "a",
+            2,
+            1
+          ],
+          [
+            "z",
+            3,
+            2
+          ],
+          [
+            "a",
+            4,
+            2
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              0,
+              "push",
+              "a",
+              2,
+              2
+            ],
+            [
+              0,
+              "take",
+              1
+            ],
+            [
+              2,
+              "push",
+              "a",
+              1,
+              0
+            ],
+            [
+              3,
+              "take",
+              1
+            ],
+            [
+              4,
+              "push",
+              "a",
+              1,
+              0
+            ],
+            [
+              4,
+              "take",
+              1
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            "a",
+            1,
+            1
+          ],
+          [
+            "a",
+            2,
+            2
+          ],
+          [
+            "a",
+            3,
+            1
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              0,
+              "push",
+              "a",
+              3,
+              0
+            ],
+            [
+              0,
+              "take",
+              1
+            ],
+            [
+              1,
+              "extend",
+              1,
+              5
+            ],
+            [
+              1,
+              "take",
+              3
+            ],
+            [
+              2,
+              "fail",
+              1
+            ],
+            [
+              2,
+              "take",
+              1
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            "a",
+            1,
+            1
+          ],
+          [
+            "a",
+            2,
+            2
+          ],
+          null
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              0,
+              "push",
+              "a",
+              3,
+              2
+            ],
+            [
+              0,
+              "take",
+              2
+            ],
+            [
+              4,
+              "take",
+              2
+            ],
+            [
+              6,
+              "take",
+              2
+            ],
+            [
+              9,
+              "take",
+              1
+            ],
+            [
+              10,
+              "take",
+              1
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            "a",
+            1,
+            1
+          ],
+          [
+            "a",
+            2,
+            2
+          ],
+          null,
+          null,
+          [
+            "a",
+            3,
+            3
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              0,
+              "push",
+              "a",
+              3,
+              0
+            ],
+            [
+              0,
+              "take",
+              1
+            ],
+            [
+              0,
+              "fail",
+              1
+            ],
+            [
+              0,
+              "take",
+              3
+            ],
+            [
+              0,
+              "ack",
+              1
+            ],
+            [
+              0,
+              "take",
+              1
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            "a",
+            1,
+            1
+          ],
+          [
+            "a",
+            2,
+            2
+          ],
+          null
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              0,
+              "push",
+              "a",
+              2,
+              2
+            ],
+            [
+              0,
+              "take",
+              1
+            ],
+            [
+              0,
+              "extend",
+              1,
+              2
+            ],
+            [
+              1,
+              "extend",
+              1,
+              3
+            ],
+            [
+              6,
+              "ack",
+              1
+            ],
+            [
+              7,
+              "take",
+              1
+            ],
+            [
+              8,
+              "take",
+              1
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            "a",
+            1,
+            1
+          ],
+          null,
+          [
+            "a",
+            2,
+            2
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              0,
+              "push",
+              "x",
+              2,
+              5
+            ],
+            [
+              0,
+              "take",
+              9
+            ],
+            [
+              1,
+              "fail",
+              1
+            ],
+            [
+              3,
+              "push",
+              "y",
+              2,
+              0
+            ],
+            [
+              9,
+              "take",
+              1
+            ],
+            [
+              9,
+              "take",
+              1
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            "x",
+            1,
+            1
+          ],
+          [
+            "y",
+            2,
+            1
+          ],
+          [
+            "x",
+            3,
+            2
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              0,
+              "push",
+              "a",
+              2,
+              4
+            ],
+            [
+              0,
+              "push",
+              "b",
+              2,
+              0
+            ],
+            [
+              0,
+              "take",
+              2
+            ],
+            [
+              0,
+              "take",
+              4
+            ],
+            [
+              9,
+              "take",
+              1
+            ],
+            [
+              9,
+              "take",
+              1
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            "a",
+            1,
+            1
+          ],
+          [
+            "b",
+            2,
+            1
+          ],
+          [
+            "b",
+            3,
+            2
+          ],
+          [
+            "a",
+            4,
+            2
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              0,
+              "push",
+              "z",
+              2,
+              2
+            ],
+            [
+              0,
+              "push",
+              "a",
+              2,
+              3
+            ],
+            [
+              0,
+              "take",
+              4
+            ],
+            [
+              0,
+              "take",
+              7
+            ],
+            [
+              3,
+              "fail",
+              2
+            ],
+            [
+              6,
+              "take",
+              1
+            ],
+            [
+              6,
+              "take",
+              1
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            "z",
+            1,
+            1
+          ],
+          [
+            "a",
+            2,
+            1
+          ],
+          [
+            "z",
+            3,
+            2
+          ],
+          [
+            "a",
+            4,
+            2
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              0,
+              "push",
+              "a",
+              1,
+              4
+            ],
+            [
+              0,
+              "take",
+              2
+            ],
+            [
+              2,
+              "push",
+              "a",
+              1,
+              1
+            ],
+            [
+              2,
+              "take",
+              1
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            "a",
+            1,
+            1
+          ],
+          [
+            "a",
+            2,
+            1
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              0,
+              "push",
+              "a",
+              3,
+              0
+            ],
+            [
+              0,
+              "push",
+              "a",
+              1,
+              1
+            ],
+            [
+              0,
+              "take",
+              2
+            ],
+            [
+              0,
+              "push",
+              "a",
+              1,
+              1
+            ],
+            [
+              1,
+              "take",
+              2
+            ],
+            [
+              2,
+              "take",
+              2
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            "a",
+            1,
+            1
+          ],
+          null,
+          [
+            "a",
+            2,
+            2
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              0,
+              "push",
+              "x",
+              4,
+              2
+            ],
+            [
+              0,
+              "take",
+              1
+            ],
+            [
+              3,
+              "take",
+              3
+            ],
+            [
+              4,
+              "fail",
+              2
+            ],
+            [
+              7,
+              "take",
+              1
+            ],
+            [
+              8,
+              "take",
+              2
+            ],
+            [
+              19,
+              "take",
+              2
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            "x",
+            1,
+            1
+          ],
+          [
+            "x",
+            2,
+            2
+          ],
+          null,
+          [
+            "x",
+            3,
+            3
+          ],
+          [
+            "x",
+            4,
+            4
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              0,
+              "push",
+              "a",
+              2,
+              4
+            ],
+            [
+              0,
+              "take",
+              1
+            ],
+            [
+              0,
+              "ack",
+              1
+            ],
+            [
+              0,
+              "push",
+              "a",
+              1,
+              2
+            ],
+            [
+              1,
+              "take",
+              8
+            ],
+            [
+              9,
+              "take",
+              1
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            "a",
+            1,
+            1
+          ],
+          [
+            "a",
+            2,
+            1
+          ],
+          null
+        ]
+      }
+    ],
+    "reference": "def lease_queue(ops):\n    from collections import deque\n    import heapq\n    ready = deque()\n    jobs = {}\n    leases = {}\n    events = []\n    output = []\n    token = 0\n\n    def fail(number, end):\n        job, deadline = leases.pop(number)\n        limit, delay, count = jobs[job]\n        if count == limit:\n            del jobs[job]\n        else:\n            due = end + delay * 2 ** (count - 1)\n            heapq.heappush(events, (due, number, job))\n\n    for now, verb, *args in ops:\n        for number, (job, deadline) in list(leases.items()):\n            if deadline <= now:\n                fail(number, deadline)\n        while events and events[0][0] <= now:\n            ready.append(heapq.heappop(events)[2])\n        if verb == 'push':\n            job, limit, delay = args\n            if job not in jobs:\n                jobs[job] = [limit, delay, 0]\n                ready.append(job)\n        elif verb == 'take':\n            if not ready:\n                output.append(None)\n                continue\n            job = ready.popleft()\n            jobs[job][2] += 1\n            token += 1\n            leases[token] = [job, now + args[0]]\n            output.append([job, token, jobs[job][2]])\n        elif args[0] in leases:\n            number = args[0]\n            if verb == 'extend':\n                leases[number][1] += args[1]\n            elif verb == 'ack':\n                job, end = leases.pop(number)\n                del jobs[job]\n            else:\n                fail(number, now)\n    return output\n",
+    "wrong": "def lease_queue(ops):\n    from collections import deque\n    import heapq\n    ready = deque()\n    jobs = {}\n    leases = {}\n    events = []\n    output = []\n    token = 0\n\n    def fail(number, end):\n        job, deadline = leases.pop(number)\n        limit, delay, count = jobs[job]\n        if count == limit:\n            del jobs[job]\n        else:\n            due = end + delay * 2 ** (count - 1)\n            heapq.heappush(events, (due, number, job))\n\n    for now, verb, *args in ops:\n        for number, (job, deadline) in list(leases.items()):\n            if deadline <= now:\n                fail(number, now)\n        while events and events[0][0] <= now:\n            ready.append(heapq.heappop(events)[2])\n        if verb == 'push':\n            job, limit, delay = args\n            if job not in jobs:\n                jobs[job] = [limit, delay, 0]\n                ready.append(job)\n        elif verb == 'take':\n            if not ready:\n                output.append(None)\n                continue\n            job = ready.popleft()\n            jobs[job][2] += 1\n            token += 1\n            leases[token] = [job, now + args[0]]\n            output.append([job, token, jobs[job][2]])\n        elif args[0] in leases:\n            number = args[0]\n            if verb == 'extend':\n                leases[number][1] += args[1]\n            elif verb == 'ack':\n                job, end = leases.pop(number)\n                del jobs[job]\n            else:\n                fail(number, now)\n    return output\n"
+  },
+  {
+    "id": "draft-checkpoints",
+    "type": "stateful",
+    "request": "Implement draft_checkpoints(ops) for a settings editor. Start with empty server and draft maps, no marks. Keys and names are strings, values integers. ['put', key, value] and ['drop', key] edit only the draft. Dropping an absent key is harmless. ['mark', name] pushes a copy of the draft. Names can repeat. ['restore', name] restores the newest matching copy and discards newer marks, keeping the target. ['release', name] discards that mark and newer ones without changing the draft. Missing targets raise ValueError.\n['sync', patch] updates the server (a dictionary of replacements with null for deletion). Rebase the current draft AND every saved copy independently. For each changed server key, adopt the new state if the local state matched the old server. Otherwise keep local, reporting a conflict only if local also differs from the new server. Absence is a distinct state. Always advance the server, even on conflicts. Report sorted conflicting keys for the current draft only, freshly computed per sync. Restoring never rewinds the server.\n['diff'] reports sorted [key, draft_value_or_null] pairs for keys differing from the current server. Return one entry per sync or diff, in order.",
+    "function": "draft_checkpoints",
+    "starter_code": null,
+    "examples": [
+      {
+        "args": [
+          [
+            [
+              "sync",
+              {
+                "a": 1
+              }
+            ],
+            [
+              "drop",
+              "a"
+            ],
+            [
+              "sync",
+              {
+                "a": 2
+              }
+            ],
+            [
+              "diff"
+            ]
+          ]
+        ],
+        "expected": [
+          [],
+          [
+            "a"
+          ],
+          [
+            [
+              "a",
+              null
+            ]
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "put",
+              "x",
+              1
+            ],
+            [
+              "mark",
+              "m"
+            ],
+            [
+              "put",
+              "x",
+              2
+            ],
+            [
+              "restore",
+              "m"
+            ],
+            [
+              "diff"
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            [
+              "x",
+              1
+            ]
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "release",
+              "m"
+            ]
+          ]
+        ],
+        "raises": "ValueError"
+      }
+    ],
+    "hidden": [
+      {
+        "args": [
+          []
+        ],
+        "expected": []
+      },
+      {
+        "args": [
+          [
+            [
+              "mark",
+              "a"
+            ],
+            [
+              "mark",
+              "b"
+            ],
+            [
+              "restore",
+              "a"
+            ],
+            [
+              "release",
+              "b"
+            ]
+          ]
+        ],
+        "raises": "ValueError"
+      },
+      {
+        "args": [
+          [
+            [
+              "mark",
+              "a"
+            ],
+            [
+              "put",
+              "x",
+              0
+            ],
+            [
+              "mark",
+              "a"
+            ],
+            [
+              "put",
+              "x",
+              2
+            ],
+            [
+              "restore",
+              "a"
+            ],
+            [
+              "diff"
+            ],
+            [
+              "release",
+              "a"
+            ],
+            [
+              "restore",
+              "a"
+            ],
+            [
+              "diff"
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            [
+              "x",
+              0
+            ]
+          ],
+          []
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "put",
+              "x",
+              1
+            ],
+            [
+              "mark",
+              "a"
+            ],
+            [
+              "drop",
+              "x"
+            ],
+            [
+              "restore",
+              "a"
+            ],
+            [
+              "put",
+              "x",
+              2
+            ],
+            [
+              "restore",
+              "a"
+            ],
+            [
+              "diff"
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            [
+              "x",
+              1
+            ]
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "mark",
+              "a"
+            ],
+            [
+              "mark",
+              "b"
+            ],
+            [
+              "release",
+              "a"
+            ],
+            [
+              "restore",
+              "b"
+            ]
+          ]
+        ],
+        "raises": "ValueError"
+      },
+      {
+        "args": [
+          [
+            [
+              "mark",
+              "a"
+            ],
+            [
+              "sync",
+              {
+                "x": 1
+              }
+            ],
+            [
+              "restore",
+              "a"
+            ],
+            [
+              "diff"
+            ]
+          ]
+        ],
+        "expected": [
+          [],
+          []
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "sync",
+              {
+                "a": 0
+              }
+            ],
+            [
+              "mark",
+              "m"
+            ],
+            [
+              "put",
+              "a",
+              2
+            ],
+            [
+              "sync",
+              {
+                "a": null
+              }
+            ],
+            [
+              "restore",
+              "m"
+            ],
+            [
+              "diff"
+            ]
+          ]
+        ],
+        "expected": [
+          [],
+          [
+            "a"
+          ],
+          []
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "put",
+              "b",
+              3
+            ],
+            [
+              "put",
+              "a",
+              2
+            ],
+            [
+              "sync",
+              {
+                "b": 2,
+                "a": 1
+              }
+            ],
+            [
+              "sync",
+              {
+                "b": 2,
+                "a": 1
+              }
+            ],
+            [
+              "diff"
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            "a",
+            "b"
+          ],
+          [],
+          [
+            [
+              "a",
+              2
+            ],
+            [
+              "b",
+              3
+            ]
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "put",
+              "x",
+              9
+            ],
+            [
+              "mark",
+              "m"
+            ],
+            [
+              "drop",
+              "x"
+            ],
+            [
+              "sync",
+              {
+                "x": 7
+              }
+            ],
+            [
+              "restore",
+              "m"
+            ],
+            [
+              "diff"
+            ]
+          ]
+        ],
+        "expected": [
+          [],
+          [
+            [
+              "x",
+              9
+            ]
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "mark",
+              "z"
+            ],
+            [
+              "put",
+              "x",
+              0
+            ],
+            [
+              "mark",
+              "a"
+            ],
+            [
+              "sync",
+              {
+                "x": 0
+              }
+            ],
+            [
+              "sync",
+              {
+                "x": 1
+              }
+            ],
+            [
+              "restore",
+              "a"
+            ],
+            [
+              "diff"
+            ],
+            [
+              "restore",
+              "z"
+            ],
+            [
+              "diff"
+            ]
+          ]
+        ],
+        "expected": [
+          [],
+          [],
+          [],
+          []
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "sync",
+              {
+                "x": 1
+              }
+            ],
+            [
+              "drop",
+              "x"
+            ],
+            [
+              "sync",
+              {
+                "x": null
+              }
+            ],
+            [
+              "sync",
+              {
+                "x": 3
+              }
+            ],
+            [
+              "diff"
+            ]
+          ]
+        ],
+        "expected": [
+          [],
+          [],
+          [],
+          []
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "sync",
+              {
+                "x": 3
+              }
+            ],
+            [
+              "mark",
+              "m"
+            ],
+            [
+              "put",
+              "x",
+              2
+            ],
+            [
+              "sync",
+              {
+                "y": 9
+              }
+            ],
+            [
+              "release",
+              "m"
+            ],
+            [
+              "diff"
+            ]
+          ]
+        ],
+        "expected": [
+          [],
+          [],
+          [
+            [
+              "x",
+              2
+            ]
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "put",
+              "x",
+              1
+            ],
+            [
+              "mark",
+              "a"
+            ],
+            [
+              "sync",
+              {
+                "x": 1
+              }
+            ],
+            [
+              "sync",
+              {
+                "x": 2
+              }
+            ],
+            [
+              "restore",
+              "a"
+            ],
+            [
+              "put",
+              "x",
+              1
+            ],
+            [
+              "diff"
+            ]
+          ]
+        ],
+        "expected": [
+          [],
+          [],
+          [
+            [
+              "x",
+              1
+            ]
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "sync",
+              {
+                "b": 1,
+                "a": 1
+              }
+            ],
+            [
+              "drop",
+              "b"
+            ],
+            [
+              "put",
+              "a",
+              0
+            ],
+            [
+              "sync",
+              {
+                "a": null,
+                "b": 0
+              }
+            ],
+            [
+              "diff"
+            ]
+          ]
+        ],
+        "expected": [
+          [],
+          [
+            "a",
+            "b"
+          ],
+          [
+            [
+              "a",
+              0
+            ],
+            [
+              "b",
+              null
+            ]
+          ]
+        ]
+      },
+      {
+        "args": [
+          [
+            [
+              "mark",
+              "a"
+            ],
+            [
+              "put",
+              "x",
+              1
+            ],
+            [
+              "mark",
+              "a"
+            ],
+            [
+              "sync",
+              {
+                "z": 2
+              }
+            ],
+            [
+              "release",
+              "a"
+            ],
+            [
+              "restore",
+              "a"
+            ],
+            [
+              "diff"
+            ]
+          ]
+        ],
+        "expected": [
+          [],
+          []
+        ]
+      }
+    ],
+    "reference": "def draft_checkpoints(ops):\n    server = {}\n    draft = {}\n    marks = []\n    output = []\n    def assign(target, key, value):\n        if value is None:\n            target.pop(key, None)\n        else:\n            target[key] = value\n\n    for verb, *args in ops:\n        if verb == 'put':\n            assign(draft, *args)\n        elif verb == 'drop':\n            assign(draft, args[0], None)\n        elif verb == 'mark':\n            marks.append((args[0], draft.copy()))\n        elif verb in ('restore', 'release'):\n            for index in range(len(marks) - 1, -1, -1):\n                if marks[index][0] == args[0]:\n                    break\n            else:\n                raise ValueError()\n            if verb == 'restore':\n                draft = marks[index][1].copy()\n                del marks[index + 1:]\n            else:\n                del marks[index:]\n        elif verb == 'sync':\n            conflicts = []\n            for key, new in args[0].items():\n                old = server.get(key)\n                if old == new:\n                    continue\n                if draft.get(key) not in (old, new):\n                    conflicts.append(key)\n                for local in [draft] + [m[1] for m in marks]:\n                    if local.get(key) == old:\n                        assign(local, key, new)\n                assign(server, key, new)\n            output.append(sorted(conflicts))\n        else:\n            keys = sorted(server.keys() | draft.keys())\n            output.append([[k, draft.get(k)] for k in keys\n                           if draft.get(k) != server.get(k)])\n    return output\n",
+    "wrong": "def draft_checkpoints(ops):\n    server = {}\n    draft = {}\n    marks = []\n    output = []\n    def assign(target, key, value):\n        if value is None:\n            target.pop(key, None)\n        else:\n            target[key] = value\n\n    for verb, *args in ops:\n        if verb == 'put':\n            assign(draft, *args)\n        elif verb == 'drop':\n            assign(draft, args[0], None)\n        elif verb == 'mark':\n            marks.append((args[0], draft.copy()))\n        elif verb in ('restore', 'release'):\n            for index in range(len(marks) - 1, -1, -1):\n                if marks[index][0] == args[0]:\n                    break\n            else:\n                raise ValueError()\n            if verb == 'restore':\n                draft = marks[index][1].copy()\n                del marks[index + 1:]\n            else:\n                del marks[index:]\n        elif verb == 'sync':\n            conflicts = []\n            for key, new in args[0].items():\n                old = server.get(key)\n                if old == new:\n                    continue\n                if draft.get(key) not in (old, new):\n                    conflicts.append(key)\n                for local in [draft]:\n                    if local.get(key) == old:\n                        assign(local, key, new)\n                assign(server, key, new)\n            output.append(sorted(conflicts))\n        else:\n            keys = sorted(server.keys() | draft.keys())\n            output.append([[k, draft.get(k)] for k in keys\n                           if draft.get(k) != server.get(k)])\n    return output\n"
+  }
+]

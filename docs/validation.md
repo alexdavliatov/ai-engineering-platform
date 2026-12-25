@@ -25,7 +25,7 @@ Interactive approval, the Open WebUI chat path and the screenshots in this repos
 
 ## Known limits
 
-- **No real model has been evaluated.** Fixtures return scripted answers. The published results validate the harness, not model quality or productivity.
+- **One real model has been evaluated, on 12 small tasks.** See the [experiment](../evaluations/experiment/). The demo and the synthetic evaluation use scripted answers, and validate the harness, not model quality or productivity.
 - **Paid routes are untested.** Aliases and prices were checked against the catalog bundled with the pinned LiteLLM release. No provider request was made.
 - **Langfuse stays on version 3.** Its images have critical findings that are fixed only in version 4, which changes the trace API this project reads. The service binds to loopback and is off by default. Migrate before any shared use.
 - **MinIO is not pinned.** The public Chainguard image is distributed as latest only. Pin a digest or use managed object storage outside a demo.

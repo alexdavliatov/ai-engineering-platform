@@ -6,12 +6,21 @@ import json
 import tempfile
 import threading
 import unittest
+from collections import Counter
 from pathlib import Path
 from unittest.mock import patch
 from urllib.error import HTTPError
 
 import experiment
-from experiment import BudgetReached, Client, Ledger, TrialAborted, execute, grade
+from experiment import (
+    TYPES,
+    BudgetReached,
+    Client,
+    Ledger,
+    TrialAborted,
+    execute,
+    grade,
+)
 from sandbox import run_python, same
 
 GOOD = "def total(items):\n    return sum(max(0, i) for i in items)\n"
@@ -245,6 +254,20 @@ class Runs(unittest.TestCase):
         self.assertIsInstance(self.ask(self.error(400, b"bad"))[2], SystemExit)
         spent = self.error(400, b"Budget has been exceeded")
         self.assertIsInstance(self.ask(spent)[2], BudgetReached)
+
+
+class Published(unittest.TestCase):
+    def test_tasks_are_valid(self):
+        tasks = experiment.load_tasks(experiment.PUBLISHED / "tasks.json")
+        self.assertEqual(Counter(t["type"] for t in tasks), dict.fromkeys(TYPES, 3))
+        with contextlib.redirect_stdout(io.StringIO()):
+            experiment.check(tasks)
+
+    def test_report_matches_the_trials(self):
+        rows = experiment.read_rows(experiment.PUBLISHED / "trials.jsonl")
+        self.assertEqual(len({row["trial"] for row in rows}), 480)
+        report = (experiment.PUBLISHED / "report.md").read_text()
+        self.assertEqual(experiment.report(rows), report)
 
 
 class Parsing(unittest.TestCase):
