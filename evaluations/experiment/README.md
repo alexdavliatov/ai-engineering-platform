@@ -112,4 +112,4 @@ python3 scripts/experiment.py report
 
 `check` is free. It confirms that every reference passes and every wrong solution fails. The first `run` checks the room to improve. `run` reserves the worst-case cost of each call, stops before the budget and can be resumed.
 
-Each new run writes to `.local/experiment/main`. Three requests timed out in the published run and were retried.
+Each new run writes to `.local/experiment/main`. Three requests timed out in the published run and were retried. The $2.08 total counts them at their worst-case cost. The trials themselves add up to $2.06.
