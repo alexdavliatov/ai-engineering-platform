@@ -41,3 +41,26 @@ CODEX_HOME="$demo_home" LITELLM_API_KEY="$VIRTUAL_KEY" codex
 ```
 
 Confirm the alias and key in LiteLLM Usage after a minimal request. Stop if missing. Check client login overrides, Responses support and account access before retrying. Remove the disposable home after reviewing any session history. Revoke the key and exit the subshell. Neither paid client is exercised in CI.
+
+## CLIProxyAPI
+
+[CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) serves CLI account logins through an OpenAI-compatible API. It is optional, runs on its own and has no LiteLLM route yet. Check that your provider's terms allow using a subscription this way. Requests sent straight to it bypass LiteLLM budgets and team policy.
+
+```bash
+./setup.sh --cliproxy
+docker compose --profile cliproxy up -d --wait
+```
+
+Setup writes the client key to `PLATFORM_CLIPROXY_KEY` in `.env`. Sign in to an account. Open the printed link, and when the browser fails to load the `localhost` callback page, paste its full URL into the terminal. Use `-claude-login` for Claude.
+
+```bash
+docker compose exec cliproxy ./CLIProxyAPI -codex-login -no-browser
+```
+
+List the models that the account provides. The list is empty before the first login.
+
+```bash
+curl -H "Authorization: Bearer $(grep ^PLATFORM_CLIPROXY_KEY= .env | cut -d= -f2)" http://127.0.0.1:8317/v1/models
+```
+
+To connect it later, add a LiteLLM route with `model: openai/<model id>`, `api_base: http://cliproxy:8317/v1` and `api_key: os.environ/PLATFORM_CLIPROXY_KEY`, and pass that variable to the `litellm` service in `docker-compose.yml`. Logins stay in the `cliproxy-auth` volume. `docker compose --profile '*' down -v` deletes them.

@@ -9,6 +9,9 @@ parser.add_argument(
     "--live", action="store_true", help="enable configured paid providers"
 )
 parser.add_argument("--ollama", action="store_true")
+parser.add_argument(
+    "--cliproxy", action="store_true", help="configure the optional CLIProxyAPI service"
+)
 args = parser.parse_args()
 env = Path(".env")
 prefixes = {
@@ -57,6 +60,25 @@ print("Local demo ready. Additional routes:", ", ".join(enabled) or "none")
 print("Recreate the gateway with docker compose up -d --force-recreate litellm")
 # The non-root gateway reads only the mounted file. Its parent stays private.
 (state / "routes.yaml").chmod(0o644)
+if args.cliproxy:
+    # An .env from before this option has no such line, so append one.
+    if not values.get("PLATFORM_CLIPROXY_KEY"):
+        values["PLATFORM_CLIPROXY_KEY"] = "sk-cliproxy-" + secrets.token_hex(32)
+        lines = [
+            line
+            for line in env.read_text().splitlines()
+            if not line.startswith("PLATFORM_CLIPROXY_KEY=")
+        ]
+        lines.append("PLATFORM_CLIPROXY_KEY=" + values["PLATFORM_CLIPROXY_KEY"])
+        env.write_text("\n".join(lines) + "\n")
+    config = state / "cliproxy.yaml"
+    config.write_text(
+        Path("cliproxy/config.yaml")
+        .read_text()
+        .replace("@CLIPROXY_KEY@", values["PLATFORM_CLIPROXY_KEY"])
+    )
+    config.chmod(0o600)
+    print("CLIProxyAPI ready. Start it with docker compose --profile cliproxy up -d")
 published = state / "public-metrics"
 published.mkdir(exist_ok=True)
 published.chmod(0o755)

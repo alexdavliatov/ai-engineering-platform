@@ -104,6 +104,27 @@ services:
       interval: 5s
       timeout: 4s
       retries: 30
+  cliproxy:
+    image: docker.io/eceasy/cli-proxy-api:v8.1.38
+    restart: unless-stopped
+    ports:
+    - 127.0.0.1:8317:8317
+    volumes:
+    - ./.local/cliproxy.yaml:/CLIProxyAPI/config.yaml:ro
+    - cliproxy-auth:/root/.cli-proxy-api
+    environment:
+      TZ: UTC
+    profiles:
+    - cliproxy
+    healthcheck:
+      test:
+      - CMD
+      - bash
+      - -c
+      - exec 3<>/dev/tcp/127.0.0.1/8317 && printf 'GET /healthz HTTP/1.0\r\n\r\n' >&3 && grep -q '"ok"' <&3
+      interval: 5s
+      timeout: 4s
+      retries: 30
   langfuse-web:
     image: docker.io/langfuse/langfuse:3.227.1
     restart: unless-stopped
@@ -360,6 +381,7 @@ volumes:
   litellm-db-data: null
   open-webui-data: null
   ollama-data: null
+  cliproxy-auth: null
   langfuse-postgres-data: null
   langfuse-clickhouse-data: null
   langfuse-clickhouse-logs: null

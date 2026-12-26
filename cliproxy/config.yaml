@@ -1,0 +1,22 @@
+# setup.sh --cliproxy fills in the client key and writes .local/cliproxy.yaml.
+config-version: 8
+
+server:
+  port: 8317
+
+# An empty secret turns the management API off. Sign in from the command line.
+management:
+  secret-key: ""
+  disable-control-panel: true
+
+access:
+  api-keys:
+    - "@CLIPROXY_KEY@"
+
+# Kept in the cliproxy-auth volume.
+oauth:
+  auth-dir: "~/.cli-proxy-api"
+
+observability:
+  logs:
+    request-log: false
