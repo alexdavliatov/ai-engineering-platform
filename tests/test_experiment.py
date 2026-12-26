@@ -99,7 +99,13 @@ class Sandbox(unittest.TestCase):
 
     def test_comparison(self):
         self.assertTrue(same([1, {"a": 0.1 + 0.2}], [1.0, {"a": 0.3}]))
-        for actual, expected in ((True, 1), (0, False), ("1", 1), ([1], [1, 1])):
+        for actual, expected in (
+            (True, 1),
+            (0, False),
+            ("1", 1),
+            ([1], [1, 1]),
+            (10**18 + 1, 10**18),
+        ):
             self.assertFalse(same(actual, expected))
 
 
@@ -199,8 +205,10 @@ class Runs(unittest.TestCase):
 
     def test_changed_settings_need_a_new_folder(self):
         self.run_all(Scripted(self.folder, {}))
-        with patch("experiment.MAX_TOKENS", 8000), self.assertRaises(SystemExit):
-            self.run_all(Scripted(self.folder, {}))
+        script = Scripted(self.folder, {})
+        script.client.max_tokens = 8000
+        with self.assertRaises(SystemExit):
+            self.run_all(script)
 
     def test_budget_stops_before_the_call(self):
         script = Scripted(self.folder, {}, budget=0.001)
@@ -238,6 +246,23 @@ class Runs(unittest.TestCase):
         # Lost responses may still be billed.
         self.assertGreater(client.ledger.spent, 4 * 16_000 * 5e-7)
         self.assertAlmostEqual(client.ledger.reserved, 0)
+
+    def test_other_gateways_and_models(self):
+        self.assertEqual(experiment.resolve("some-model"), ("some-model", None))
+        self.assertEqual(experiment.resolve("some-model:high"), ("some-model", "high"))
+        base = "http://localhost:4001"
+        prices = {"some-model": (1e-6, 1e-6)}
+        client = Client("key", prices, Ledger(self.folder, 1.0), base)
+        messages = [{"role": "user", "content": "x"}]
+        with patch("experiment.call", return_value=reply("ok")) as call:
+            client.ask("t", "direct", "some-model", messages)
+        self.assertEqual(call.call_args.kwargs["base"], base)
+        self.assertNotIn("reasoning_effort", call.call_args.args[1])
+        with patch("experiment.call", return_value={"data": []}):
+            free = experiment.catalog(["some-model"], unpriced=True)
+            self.assertEqual(free, {"some-model": (0, 0)})
+            with self.assertRaises(SystemExit):
+                experiment.catalog(["some-model"])
 
     def test_variants_share_a_route(self):
         client = Client("key", PRICES, Ledger(self.folder, 1.0))

@@ -146,7 +146,7 @@ class Expired(BaseException): pass
 def expire(*_): raise Expired
 signal.signal(signal.SIGALRM, expire)
 def attempt(action):
-    signal.alarm(2)
+    signal.alarm(6)
     try:
         value = action()
         json.dumps(value)
@@ -174,6 +174,8 @@ os._exit(0)
 def same(actual, expected):
     if isinstance(expected, bool) or isinstance(actual, bool):
         return actual is expected
+    if isinstance(expected, int) and isinstance(actual, int):
+        return actual == expected
     if isinstance(expected, (int, float)) and isinstance(actual, (int, float)):
         return math.isclose(actual, expected, rel_tol=1e-9, abs_tol=1e-9)
     if type(actual) is not type(expected):
@@ -194,8 +196,8 @@ def run_python(source, function, cases):
         proc = run_container(
             PYTHON_HARNESS,
             [source, function, [case["args"] for case in cases]],
-            cpu_seconds=15,
-            wall_seconds=60,
+            cpu_seconds=60,
+            wall_seconds=130,
         )
     except subprocess.TimeoutExpired:
         return crashed

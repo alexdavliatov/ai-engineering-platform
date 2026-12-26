@@ -17,11 +17,11 @@ def settings():
     )
 
 
-def call(path, body=None, *, key=None, headers=False, timeout=55):
+def call(path, body=None, *, key=None, headers=False, timeout=55, base=BASE):
     if key is None:
         key = settings()["LITELLM_MASTER_KEY"]
     req = Request(
-        BASE + path,
+        base + path,
         None if body is None else json.dumps(body).encode(),
         headers={"Content-Type": "application/json", "Authorization": "Bearer " + key},
     )

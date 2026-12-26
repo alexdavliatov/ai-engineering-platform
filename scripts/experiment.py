@@ -4,6 +4,10 @@ check   validate a task file without calling a model
 key     create or update a gateway key with a hard budget
 run     execute or resume trials, stopping before the budget is exceeded
 report  summarize recorded trials
+models  list the models a gateway key can use, with prices
+
+To use another LiteLLM gateway, pass --gateway and --key-file. Name any of its
+models as route or route:effort, for example --models my-model:high.
 """
 
 import argparse
@@ -24,7 +28,7 @@ from statistics import mean, median
 from string import Template
 from urllib.error import HTTPError
 
-from gateway import ROOT, STATE, call
+from gateway import BASE, ROOT, STATE, call
 from sandbox import run_python
 
 HOME = STATE / "experiment"
@@ -197,38 +201,55 @@ def append_row(path, row):
         file.write(json.dumps(row) + "\n")
 
 
-def catalog(models):
+def resolve(model):
+    """Return the gateway route and the reasoning effort, if any."""
+    if model in MODELS:
+        return MODELS[model]
+    route, _, effort = model.partition(":")
+    return route, effort or None
+
+
+def price_list(key=None, base=BASE):
     prices = {}
-    for entry in call("/model/info")["data"]:
+    for entry in call("/model/info", key=key, base=base)["data"]:
         info = entry["model_info"]
         prices[entry["model_name"]] = (
             info.get("input_cost_per_token") or 0,
             info.get("output_cost_per_token") or 0,
         )
-    for route in {MODELS[model][0] for model in models}:
-        if not all(prices.get(route, (0, 0))):
+    return prices
+
+
+def catalog(models, key=None, base=BASE, unpriced=False):
+    prices = price_list(key, base)
+    for route in {resolve(model)[0] for model in models}:
+        if unpriced:
+            prices.setdefault(route, (0, 0))
+        elif not all(prices.get(route, (0, 0))):
             raise SystemExit(f"{route} is not routed or has no price. Enable it first.")
     return prices
 
 
 class Client:
-    def __init__(self, key, prices, ledger):
+    def __init__(
+        self, key, prices, ledger, base=BASE, max_tokens=MAX_TOKENS, timeout=320
+    ):
         self.key = key
+        self.base = base
+        self.max_tokens = max_tokens
+        self.timeout = timeout
         self.prices = prices
         self.ledger = ledger
 
     def ask(self, trial, stage, model, messages):
-        route, effort = MODELS[model]
-        body = {
-            "model": route,
-            "messages": messages,
-            "max_tokens": MAX_TOKENS,
-            "reasoning_effort": effort,
-        }
+        route, effort = resolve(model)
+        body = {"model": route, "messages": messages, "max_tokens": self.max_tokens}
+        if effort:
+            body["reasoning_effort"] = effort
         price_in, price_out = self.prices[route]
         size = sum(len(m["content"]) for m in messages)
         # Two characters per token overstates the prompt, so the reserve is an upper bound.
-        reserve = size / 2 * price_in + MAX_TOKENS * price_out
+        reserve = size / 2 * price_in + self.max_tokens * price_out
         for attempt in range(1, ATTEMPTS + 1):
             self.ledger.reserve(reserve)
             row = {"trial": trial, "stage": stage, "model": model, "attempt": attempt}
@@ -239,7 +260,8 @@ class Client:
                     body,
                     key=self.key,
                     headers=True,
-                    timeout=320,
+                    timeout=self.timeout,
+                    base=self.base,
                 )
             except HTTPError as error:
                 with error:
@@ -266,7 +288,7 @@ class Client:
 
     def measure(self, model, result, headers, seconds):
         usage = result["usage"]
-        price_in, price_out = self.prices[MODELS[model][0]]
+        price_in, price_out = self.prices[resolve(model)[0]]
         choice = result["choices"][0]
         details = usage.get("completion_tokens_details") or {}
         return {
@@ -388,11 +410,11 @@ STRATEGIES = {
 # --- Runs --------------------------------------------------------------------
 
 
-def fingerprint(tasks, prompts):
+def fingerprint(tasks, prompts, max_tokens=MAX_TOKENS):
     settings = {
         "tasks": tasks,
         "prompts": prompts,
-        "max_tokens": MAX_TOKENS,
+        "max_tokens": max_tokens,
         "models": MODELS,
     }
     text = json.dumps(settings, sort_keys=True)
@@ -430,7 +452,7 @@ def execute(
 ):
     prompts = tomllib.loads(PROMPTS.read_text())
     stamp = folder / "fingerprint"
-    current = fingerprint(tasks, prompts)
+    current = fingerprint(tasks, prompts, client.max_tokens)
     if stamp.exists() and stamp.read_text() != current:
         raise SystemExit("Tasks, prompts or settings changed. Use a new --out folder.")
     stamp.write_text(current)
@@ -606,15 +628,24 @@ def main():
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("action", choices=["check", "key", "run", "report"])
+    parser.add_argument("action", choices=["check", "key", "run", "report", "models"])
     parser.add_argument("--tasks", type=Path, default=PUBLISHED / "tasks.json")
     parser.add_argument("--only", nargs="+", help="task ids for a pilot")
-    parser.add_argument("--models", nargs="+", choices=MODELS, default=list(MODELS))
+    parser.add_argument("--models", nargs="+", default=list(MODELS))
     parser.add_argument("--strategies", nargs="+", choices=STRATEGIES)
     parser.add_argument("--reps", type=int, default=5)
     parser.add_argument("--budget", type=float, help="USD ceiling, required to spend")
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--out", type=Path, default=HOME / "main")
+    parser.add_argument("--gateway", default=BASE, help="default: the local platform")
+    parser.add_argument("--key-file", type=Path, default=HOME / "key")
+    parser.add_argument("--max-tokens", type=int, default=MAX_TOKENS)
+    parser.add_argument("--timeout", type=int, default=320, help="seconds per call")
+    parser.add_argument(
+        "--unpriced",
+        action="store_true",
+        help="allow models without a price. The budget cannot limit them",
+    )
     args = parser.parse_args()
     os.umask(0o077)
     HOME.mkdir(parents=True, exist_ok=True)
@@ -622,6 +653,14 @@ def main():
         parser.error("--budget is required")
     if args.action == "key":
         return create_key(args.budget)
+    if args.action == "models":
+        key = args.key_file.read_text().strip()
+        for route, price in sorted(price_list(key, args.gateway).items()):
+            text = "${:g} in, ${:g} out per million tokens".format(
+                *(round(value * 1e6, 4) for value in price)
+            )
+            print(route, text if all(price) else "no price")
+        return None
     if args.action == "report":
         rows = read_rows(args.out / "trials.jsonl")
         if not rows:
@@ -637,8 +676,14 @@ def main():
     if args.action == "run":
         args.out.mkdir(parents=True, exist_ok=True)
         ledger = Ledger(args.out, args.budget)
-        key = (HOME / "key").read_text()
-        client = Client(key, catalog(args.models), ledger)
+        key = args.key_file.read_text().strip()
+        # A key made by this script cannot list prices, so the local platform
+        # is asked with its admin key.
+        reader = None if args.gateway == BASE else key
+        prices = catalog(args.models, reader, args.gateway, args.unpriced)
+        client = Client(
+            key, prices, ledger, args.gateway, args.max_tokens, args.timeout
+        )
         execute(
             tasks,
             args.models,

@@ -41,6 +41,15 @@ A test run uses no tokens and would have caught it. The platform's own [workflow
 - Comparing strategies across the two modes was decided after the run. The rest follows the plan below.
 - Human effort was not measured. The share of unsolved trials shows only how often a person would have to step in.
 
+## Next: harder tasks
+
+With thinking, almost every trial succeeded, so this run could not show whether extra steps help when a strong model struggles. A follow-up tests that. This plan was written before its first run.
+
+- **Tasks.** Four new functions, two of them much harder than the set above. They stay private until the run ends. GPT-6.1 Terra was used to select them, so it is not compared here. A brute-force solution agreed with each reference on 6,000 random inputs.
+- **Models.** Up to three, at most one per provider, named before the run. Medium effort where the gateway accepts it, up to 32,000 output tokens per call.
+- **Trials.** The same four strategies and prompts, three repeats, 48 trials per model.
+- **Decision.** Results are read per model. With four tasks, only a large and consistent difference counts. Anything else is reported as inconclusive.
+
 ## Plan
 
 The first version was written before the task set was seen and before any paid call. [The models changed](#how-the-models-were-chosen) after free and low-cost checks. The tasks, prompts and strategies did not.
