@@ -50,6 +50,8 @@ With thinking, almost every trial succeeded, so this run could not show whether 
 - **Trials.** The same four strategies and prompts, three repeats, 48 trials per model.
 - **Decision.** Results are read per model. With four tasks, only a large and consistent difference counts. Anything else is reported as inconclusive.
 
+**A simpler model on the original tasks.** The local model was too weak for the 12 published tasks, and Haiku with thinking was too strong. One simpler hosted model will be tried on them. It is checked first with *direct* only, one trial per task, under the same rule as before: 3 to 9 solved means it is used. At most three models are checked, named in advance and in a fixed order, and the first that fits is taken. It then runs all four strategies with three repeats, 144 trials. The check itself is not part of the results.
+
 ## Plan
 
 The first version was written before the task set was seen and before any paid call. [The models changed](#how-the-models-were-chosen) after free and low-cost checks. The tasks, prompts and strategies did not.
