@@ -43,6 +43,7 @@ flowchart LR
   Gateway --> Mock[Local HTTP fixtures]
   Gateway -. opt in .-> Local[Ollama]
   Gateway -. opt in .-> Paid[Hosted models]
+  Gateway -. opt in .-> CLIProxy[CLIProxyAPI :8317] -.-> Paid
   Prom[Prometheus :9090] -->|scoped scrape| Gateway
   Grafana[Grafana :3001] --> Prom
   Gateway -. metadata .-> LF[Langfuse :3002]
@@ -61,7 +62,7 @@ Run bootstrap first. The full demo was tested on a four-CPU, 6 GiB ARM64 Linux V
 | `docker compose --profile chat up -d --wait` | [Open WebUI](http://127.0.0.1:3000) uses a shared, demo-only key. Create the first admin immediately. Only use synthetic chats. |
 | `docker compose --profile observability up -d --wait` | [Prometheus targets](http://127.0.0.1:9090/targets), [Grafana](http://127.0.0.1:3001) as admin and [Langfuse](http://localhost:3002) as admin@example.org. Passwords are GRAFANA_ADMIN_PASSWORD and LANGFUSE_ADMIN_PASSWORD in .env. |
 | `./setup.sh --ollama && docker compose --profile local up -d --force-recreate litellm ollama` | Run `docker compose exec ollama ollama pull llama3.1` before using `llama3.1-local`. Allow disk and memory for the weights. To use Ollama on the host instead, set `PLATFORM_OLLAMA_URL=http://host.docker.internal:11434` in `.env` and start without the `local` profile. |
-| `./setup.sh --cliproxy && docker compose --profile cliproxy up -d --wait` | [CLIProxyAPI](CLI-SETUP.md#cliproxyapi) on port 8317. It is not connected to LiteLLM yet. |
+| `./setup.sh --cliproxy && docker compose --profile cliproxy up -d --wait --force-recreate litellm cliproxy` | Claude through [CLIProxyAPI](CLI-SETUP.md#cliproxyapi) on port 8317. Add an API key or sign in before using the `-cli` models. |
 | `docker compose --profile '*' down` | Stop the stack and retain volumes. Keep .env and .local with them. |
 
 <details>

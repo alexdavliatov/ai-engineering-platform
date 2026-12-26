@@ -1,4 +1,4 @@
-# setup.sh --cliproxy fills in the client key and writes .local/cliproxy.yaml.
+# setup.sh --cliproxy fills in the keys and writes .local/cliproxy.yaml.
 config-version: 8
 
 server:
@@ -16,6 +16,11 @@ access:
 # Kept in the cliproxy-auth volume.
 oauth:
   auth-dir: "~/.cli-proxy-api"
+
+# Send requests as the caller wrote them, not disguised as Claude Code.
+upstream:
+  claude:
+    disable-claude-cloak-mode: true
 
 observability:
   logs:

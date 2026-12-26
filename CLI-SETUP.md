@@ -44,23 +44,29 @@ Confirm the alias and key in LiteLLM Usage after a minimal request. Stop if miss
 
 ## CLIProxyAPI
 
-[CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) serves CLI account logins through an OpenAI-compatible API. It is optional, runs on its own and has no LiteLLM route yet. Check that your provider's terms allow using a subscription this way. Requests sent straight to it bypass LiteLLM budgets and team policy.
+[CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) sits between LiteLLM and Claude. `./setup.sh --cliproxy` adds three LiteLLM models that use it: `claude-opus-5.5-cli`, `claude-sonnet-5.5-cli` and `claude-haiku-cli`. The separate names keep them from mixing with the direct `--live` routes. Connect Claude in one of two ways.
+
+**API key.** Set `PLATFORM_CLIPROXY_ANTHROPIC_KEY` in `.env`. Anthropic bills usage to that key. Then run setup and start the services.
 
 ```bash
 ./setup.sh --cliproxy
-docker compose --profile cliproxy up -d --wait
+docker compose --profile cliproxy up -d --wait --force-recreate litellm cliproxy
 ```
 
-Setup writes the client key to `PLATFORM_CLIPROXY_KEY` in `.env`. Sign in to an account. Open the printed link, and when the browser fails to load the `localhost` callback page, paste its full URL into the terminal. Use `-claude-login` for Claude.
+**Account login.** Leave that key empty, start the services with the same two commands and sign in. Open the printed link. When the browser fails to load the `localhost` callback page, paste its full URL into the terminal. The prompt appears after about 15 seconds.
 
 ```bash
-docker compose exec cliproxy ./CLIProxyAPI -codex-login -no-browser
+docker compose exec cliproxy ./CLIProxyAPI -claude-login -no-browser
 ```
 
-List the models that the account provides. The list is empty before the first login.
+Check that Anthropic's terms allow using a subscription through a third-party proxy before signing in. The account can be restricted if they do not. This setup turns off the proxy's option to disguise other clients as Claude Code, so subscription requests from other clients may be refused.
+
+Test the full path with the master key, or allow the `-cli` models on a virtual key.
 
 ```bash
-curl -H "Authorization: Bearer $(grep ^PLATFORM_CLIPROXY_KEY= .env | cut -d= -f2)" http://127.0.0.1:8317/v1/models
+PYTHONPATH=scripts python3 -c 'from gateway import call; print(call("/v1/chat/completions", {"model": "claude-haiku-cli", "max_tokens": 50, "messages": [{"role": "user", "content": "Hello"}]})["choices"][0]["message"]["content"])'
 ```
 
-To connect it later, add a LiteLLM route with `model: openai/<model id>`, `api_base: http://cliproxy:8317/v1` and `api_key: os.environ/PLATFORM_CLIPROXY_KEY`, and pass that variable to the `litellm` service in `docker-compose.yml`. Logins stay in the `cliproxy-auth` volume. `docker compose --profile '*' down -v` deletes them.
+`unknown provider for model` means that CLIProxyAPI has neither a key nor a login yet.
+
+LiteLLM records spend at API list prices, including for a subscription. Clients that call port 8317 directly bypass LiteLLM budgets and team policy. Logins stay in the `cliproxy-auth` volume. `docker compose --profile '*' down -v` deletes them.

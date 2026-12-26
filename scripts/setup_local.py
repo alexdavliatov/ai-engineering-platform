@@ -10,7 +10,7 @@ parser.add_argument(
 )
 parser.add_argument("--ollama", action="store_true")
 parser.add_argument(
-    "--cliproxy", action="store_true", help="configure the optional CLIProxyAPI service"
+    "--cliproxy", action="store_true", help="route Claude through CLIProxyAPI"
 )
 args = parser.parse_args()
 env = Path(".env")
@@ -51,6 +51,8 @@ if args.live and not enabled:
     raise SystemExit("Set at least one PLATFORM_*_KEY in .env to enable paid routes")
 if args.ollama:
     enabled.append("ollama")
+if args.cliproxy:
+    enabled.append("cliproxy")
 if {"openai", "anthropic"} <= set(enabled):
     enabled.append("smart")
 for provider in enabled:
@@ -72,13 +74,19 @@ if args.cliproxy:
         lines.append("PLATFORM_CLIPROXY_KEY=" + values["PLATFORM_CLIPROXY_KEY"])
         env.write_text("\n".join(lines) + "\n")
     config = state / "cliproxy.yaml"
-    config.write_text(
+    text = (
         Path("cliproxy/config.yaml")
         .read_text()
         .replace("@CLIPROXY_KEY@", values["PLATFORM_CLIPROXY_KEY"])
     )
+    if values.get("PLATFORM_CLIPROXY_ANTHROPIC_KEY"):
+        text += (
+            "\napi-keys:\n  claude:\n    - name: anthropic\n      keys:\n"
+            f'        - api-key: "{values["PLATFORM_CLIPROXY_ANTHROPIC_KEY"]}"\n'
+        )
+    config.write_text(text)
     config.chmod(0o600)
-    print("CLIProxyAPI ready. Start it with docker compose --profile cliproxy up -d")
+    print("Start CLIProxyAPI with docker compose --profile cliproxy up -d --wait")
 published = state / "public-metrics"
 published.mkdir(exist_ok=True)
 published.chmod(0o755)

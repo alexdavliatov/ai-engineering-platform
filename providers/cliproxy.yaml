@@ -1,0 +1,14 @@
+  - model_name: claude-opus-5.5-cli
+    litellm_params: &cliproxy
+      model: anthropic/claude-opus-5-5
+      api_base: http://cliproxy:8317
+      api_key: os.environ/PLATFORM_CLIPROXY_KEY
+      timeout: 300
+  - model_name: claude-sonnet-5.5-cli
+    litellm_params:
+      <<: *cliproxy
+      model: anthropic/claude-sonnet-5-5
+  - model_name: claude-haiku-cli
+    litellm_params:
+      <<: *cliproxy
+      model: anthropic/claude-haiku-5-5
