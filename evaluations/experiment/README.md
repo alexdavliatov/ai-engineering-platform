@@ -36,21 +36,14 @@ A test run uses no tokens and would have caught it. The platform's own [workflow
 ## Limits
 
 - Twelve small, precisely described functions show only large differences. They say nothing about work in a large repository, where planning and review may matter more.
-- One model from one provider, in two modes. Other models may behave differently.
+- One model from one provider, in two modes. The [follow-up](hard/) covers three models on four tasks.
 - Hidden tests are not proof. A one-off check with random inputs found defects in 5 of the 427 accepted solutions, all without thinking and none from multi-agent. Counting them as failures leaves the comparisons with *direct + tests* unchanged in direction, and their intervals still exclude zero.
 - Comparing strategies across the two modes was decided after the run. The rest follows the plan below.
 - Human effort was not measured. The share of unsolved trials shows only how often a person would have to step in.
 
-## Next: harder tasks
+## Follow-up: harder tasks
 
-With thinking, almost every trial succeeded, so this run could not show whether extra steps help when a strong model struggles. A follow-up tests that. This plan was written before its first run.
-
-- **Tasks.** Four new functions, two of them much harder than the set above. They stay private until the run ends. GPT-6.1 Terra was used to select them, so it is not compared here. A brute-force solution agreed with each reference on 6,000 random inputs.
-- **Models.** Up to three, at most one per provider, named before the run. Medium effort where the gateway accepts it, up to 32,000 output tokens per call.
-- **Trials.** The same four strategies and prompts, three repeats, 48 trials per model.
-- **Decision.** Results are read per model. With four tasks, only a large and consistent difference counts. Anything else is reported as inconclusive.
-
-**A simpler model on the original tasks.** The local model was too weak for the 12 published tasks, and Haiku with thinking was too strong. One simpler hosted model will be tried on them. It is checked first with *direct* only, one trial per task, under the same rule as before: 3 to 9 solved means it is used. At most three models are checked, named in advance and in a fixed order, and the first that fits is taken. It then runs all four strategies with three repeats, 144 trials. The check itself is not part of the results.
+With thinking, almost every trial succeeded, so this run could not show whether extra steps help when a model struggles. A [second run](hard/) used four harder tasks and three models. Reasoning effort mattered most. Six roles solved the most tasks on two of the models, but the lead over *direct + tests* was not proven.
 
 ## Plan
 

@@ -7,8 +7,8 @@ A local reference platform for rolling out AI coding tools across engineering te
 - **Problem.** Teams adopt AI tools with separate provider keys. Nobody can see who spends what, block a model or show that the output is good enough to ship.
 - **What I built.** One LiteLLM gateway with a model allowlist and budget per team, cost dashboards, a development workflow that stops for human approval, and a playbook for running the pilot.
 - **What it shows.** The controls work end to end. CI starts the platform from scratch and proves that a disallowed model is blocked, a spent budget stops requests, an outage falls back and a revoked key is dead.
-- **What I measured.** [480 trials on a real model](evaluations/experiment/), for $2.08. One request with thinking solved 95% of small coding tasks. Six agent roles cost seven times more per solved task without a measurable gain.
-- **What it does not show.** The demo uses scripted fixtures, so it runs without a provider account or bill. The experiment covers one model and 12 small tasks. There is no claim about team productivity. See [what was tested](docs/validation.md).
+- **What I measured.** [480 trials on a real model](evaluations/experiment/), for $2.08. One request with thinking solved 95% of small coding tasks. Six agent roles cost seven times more per solved task without a measurable gain. On [four harder tasks](evaluations/experiment/hard/) with three models, reasoning effort mattered most, and the roles showed a possible but unproven gain.
+- **What it does not show.** The demo uses scripted fixtures, so it runs without a provider account or bill. The experiments cover 16 small tasks. There is no claim about team productivity. See [what was tested](docs/validation.md).
 
 ![Grafana dashboard with requests, tokens and spend by team](docs/images/gateway.png)
 

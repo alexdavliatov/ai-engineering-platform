@@ -282,17 +282,23 @@ class Runs(unittest.TestCase):
 
 
 class Published(unittest.TestCase):
+    # Folder, tasks of each type, trials.
+    RUNS = ((experiment.PUBLISHED, 3, 480), (experiment.PUBLISHED / "hard", 1, 192))
+
     def test_tasks_are_valid(self):
-        tasks = experiment.load_tasks(experiment.PUBLISHED / "tasks.json")
-        self.assertEqual(Counter(t["type"] for t in tasks), dict.fromkeys(TYPES, 3))
-        with contextlib.redirect_stdout(io.StringIO()):
-            experiment.check(tasks)
+        for folder, each, _ in self.RUNS:
+            tasks = experiment.load_tasks(folder / "tasks.json")
+            types = Counter(task["type"] for task in tasks)
+            self.assertEqual(types, dict.fromkeys(TYPES, each))
+            with contextlib.redirect_stdout(io.StringIO()):
+                experiment.check(tasks)
 
     def test_report_matches_the_trials(self):
-        rows = experiment.read_rows(experiment.PUBLISHED / "trials.jsonl")
-        self.assertEqual(len({row["trial"] for row in rows}), 480)
-        report = (experiment.PUBLISHED / "report.md").read_text()
-        self.assertEqual(experiment.report(rows), report)
+        for folder, _, trials in self.RUNS:
+            rows = experiment.read_rows(folder / "trials.jsonl")
+            self.assertEqual(len({row["trial"] for row in rows}), trials)
+            report = (folder / "report.md").read_text()
+            self.assertEqual(experiment.report(rows), report)
 
 
 class Parsing(unittest.TestCase):
