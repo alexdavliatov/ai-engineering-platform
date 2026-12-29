@@ -312,7 +312,7 @@ services:
       timeout: 4s
       retries: 30
   grafana:
-    image: docker.io/grafana/grafana:13.4.0
+    image: docker.io/grafana/grafana:13.4.1
     restart: unless-stopped
     depends_on:
       prometheus:
