@@ -268,7 +268,7 @@ services:
     profiles:
     - observability
   langfuse-redis:
-    image: valkey/valkey:8-alpine
+    image: valkey/valkey:9-alpine
     restart: unless-stopped
     command: --requirepass ${LANGFUSE_REDIS_PASSWORD:?run ./setup.sh}
     healthcheck:
