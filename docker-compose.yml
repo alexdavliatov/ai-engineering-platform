@@ -88,7 +88,7 @@ services:
       timeout: 4s
       retries: 30
   ollama:
-    image: ollama/ollama:0.40.25
+    image: ollama/ollama:0.40.26
     restart: unless-stopped
     ports:
     - 127.0.0.1:11434:11434
